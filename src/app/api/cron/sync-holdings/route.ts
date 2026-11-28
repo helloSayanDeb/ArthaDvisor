@@ -22,10 +22,18 @@ async function handleSync(req: NextRequest) {
   }
 
   const dryRun = req.nextUrl.searchParams.get('dryRun') === '1';
+  const force = req.nextUrl.searchParams.get('force') === '1';
+  const amcParam = req.nextUrl.searchParams.get('amc');
+  const amcFilter = amcParam
+    ? amcParam
+        .split(',')
+        .map((s) => s.trim().toLowerCase())
+        .filter(Boolean)
+    : undefined;
 
   try {
     const { syncHoldings } = await import('@/lib/ingestion/holdingsSync');
-    const summary = await syncHoldings({ dryRun });
+    const summary = await syncHoldings({ dryRun, force, amcFilter });
     return NextResponse.json({
       ok: true,
       syncedAt: summary.syncedAt,

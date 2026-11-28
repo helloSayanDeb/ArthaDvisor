@@ -50,8 +50,9 @@ import {
 } from '@/features/reports';
 import { calculateReturnCorrelationMatrix } from '@/lib/finance/quant';
 import { formatDateIn, formatInr, formatInrCompact, formatPct } from '@/lib/formatters';
-import { verifyAndParseHoldingsWorkbook } from '@/lib/ingestion/holdingsVerifier';
-import { classifySchemeName } from '@/lib/mf/amfiParser';
+import { extractDisclosuresFromAnyPayload } from '@/lib/ingestion/disclosureFileExtractor';
+import { matchExtractedTitleToAmfiScheme } from '@/lib/ingestion/schemeMatcher';
+import { amcNameToSlug, classifySchemeName } from '@/lib/mf/amfiParser';
 import { useSchemeContext } from '@/lib/schemeContext';
 import { auditPortfolioXRay } from '@/lib/verification/portfolioAuditor';
 import type { CorrelationMatrixResult } from '@/types/finance';
@@ -61,6 +62,83 @@ import type { PortfolioHoldingItem } from '@/types/portfolio';
 
 type ActiveTab = 'holdings' | 'overlap' | 'allocation' | 'correlation' | 'audit';
 type InputTab = 'cas' | 'manual' | 'import';
+
+const AMC_BRAND_ALIASES: ReadonlyArray<readonly [RegExp, string]> = [
+  [/parag\s*parikh|\bppfas\b/i, 'ppfas'],
+  [/white\s*oak|whiteoak/i, 'whiteoak-capital'],
+  [/aditya\s*birla|\babsl\b/i, 'aditya-birla-sun-life'],
+  [/mirae\s*asset/i, 'mirae-asset'],
+  [/motilal\s*oswal/i, 'motilal-oswal'],
+  [/icici\s*pru/i, 'icici-prudential'],
+  [/nippon\s*india|reliance\s+mutual/i, 'nippon-india'],
+  [/kotak\s*mahindra|\bkotak\b/i, 'kotak-mahindra'],
+  [/franklin\s*templeton|\bfranklin\b/i, 'franklin-templeton'],
+  [/canara\s*robeco/i, 'canara-robeco'],
+  [/mahindra\s*manulife/i, 'mahindra-manulife'],
+  [/baroda\s*bnp|\bbaroda\b/i, 'baroda-bnp-paribas'],
+  [/bank\s*of\s*india|\bboi\b/i, 'bank-of-india'],
+  [/bajaj\s*finserv|\bbajaj\b/i, 'bajaj-finserv'],
+  [/jio\s*blackrock|jioblackrock/i, 'jio-blackrock'],
+  [/360\s*one|\biifl\b/i, '360-one'],
+  [/zerodha/i, 'zerodha-case'],
+  [/angel\s*one/i, 'angel-one'],
+  [/old\s*bridge/i, 'old-bridge'],
+  [/the\s*wealth\s*company/i, 'the-wealth-company'],
+  [/jm\s*financial/i, 'jm-financial'],
+  [/il\s*&\s*fs|\bilfs\b/i, 'il-fs-idf'],
+  [/pgim\s*india|\bpgim\b/i, 'pgim-india'],
+  [/bandhan|\bidfc\b/i, 'bandhan'],
+  [/sundaram|principal/i, 'sundaram'],
+  [/\bhsbc\b|l\s*&\s*t/i, 'hsbc'],
+  [/\bquantum\b/i, 'quantum'],
+  [/\bquant\b/i, 'quant'],
+];
+
+/**
+ * Resolves an AMC slug across schemeIndex, holding amcName, and schemeName brand prefixes
+ * so CSV/manual holdings without cached disclosures or amcName still link to their AMC portal.
+ */
+function resolveHoldingAmcSlug(
+  holding: PortfolioHoldingItem,
+  manifest: HoldingsManifest | null,
+): string {
+  const indexMeta = holding.schemeCode
+    ? manifest?.schemeIndex[String(holding.schemeCode)]
+    : undefined;
+  if (indexMeta?.amcId) return indexMeta.amcId;
+
+  const directSlug = amcNameToSlug(holding.amcName || '');
+  if (directSlug && (!manifest || manifest.amcStatuses[directSlug])) {
+    return directSlug;
+  }
+
+  const probe = `${holding.amcName || ''} ${holding.schemeName || ''}`.trim();
+  for (const [pattern, slug] of AMC_BRAND_ALIASES) {
+    if (pattern.test(probe) && (!manifest || manifest.amcStatuses[slug])) {
+      return slug;
+    }
+  }
+
+  if (manifest) {
+    const cleanProbe = probe.toLowerCase();
+    const sortedStatuses = Object.values(manifest.amcStatuses).sort(
+      (a, b) => b.amcName.length - a.amcName.length,
+    );
+    for (const status of sortedStatuses) {
+      const brand = status.amcName
+        .replace(/mutual fund/gi, '')
+        .replace(/\(idf\)/gi, '')
+        .trim()
+        .toLowerCase()
+        .replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      if (brand.length >= 2 && new RegExp(`(^|[^a-z0-9])${brand}([^a-z0-9]|$)`, 'i').test(cleanProbe)) {
+        return status.amcId;
+      }
+    }
+  }
+
+  return directSlug;
+}
 
 const SAMPLE_PORTFOLIO: PortfolioHoldingItem[] = [
   {
@@ -159,6 +237,7 @@ export function PortfolioXRayWorkspace() {
 
   // Holdings disclosures & manifest
   const [manifest, setManifest] = useState<HoldingsManifest | null>(null);
+  const [manifestReady, setManifestReady] = useState(false);
   const [disclosureDocs, setDisclosureDocs] = useState<FundHoldingsDocument[]>([]);
   const [manualUploadHoldingId, setManualUploadHoldingId] = useState<string | null>(null);
   const [selectedOverlapPairIdx, setSelectedOverlapPairIdx] = useState(0);
@@ -252,16 +331,24 @@ export function PortfolioXRayWorkspace() {
       .then((m: HoldingsManifest | null) => {
         if (m && m.amcStatuses) setManifest(m);
       })
-      .catch(() => undefined);
+      .catch(() => undefined)
+      .finally(() => setManifestReady(true));
   }, []);
 
   // Fetch matching disclosure documents when holdings change
   useEffect(() => {
+    if (!manifestReady) return;
+    const hasIndex = Boolean(manifest && Object.keys(manifest.schemeIndex).length > 0);
     const codes = Array.from(
       new Set(
         holdings
           .map((h) => h.schemeCode)
-          .filter((c): c is number => typeof c === 'number' && c > 0),
+          .filter(
+            (c): c is number =>
+              typeof c === 'number' &&
+              c > 0 &&
+              (!hasIndex || Boolean(manifest?.schemeIndex[String(c)])),
+          ),
       ),
     );
     if (codes.length === 0) return;
@@ -294,7 +381,7 @@ export function PortfolioXRayWorkspace() {
     return () => {
       cancelled = true;
     };
-  }, [holdings]);
+  }, [holdings, manifest, manifestReady]);
 
   async function handleUnlockVault() {
     setErrorMsg('');
@@ -486,40 +573,92 @@ export function PortfolioXRayWorkspace() {
     setErrorMsg('');
     try {
       const buf = new Uint8Array(await file.arrayBuffer());
-      const parsed = verifyAndParseHoldingsWorkbook(buf);
-      if (!parsed.verification.passed) {
-        setErrorMsg(
-          `Uploaded disclosure rejected by verifier: ${parsed.verification.warnings.join('; ')}`,
-        );
+      const candidates = await extractDisclosuresFromAnyPayload(buf, { filename: file.name });
+      const verifiedCandidates = candidates.filter((c) => c.parsed.verification.passed);
+
+      if (verifiedCandidates.length === 0) {
+        const reason =
+          candidates[0]?.parsed.verification.warnings.join('; ') ??
+          'Unsupported or empty disclosure file (supports .xlsx, .xls, .csv, .zip, or SEBI .pdf)';
+        setErrorMsg(`Uploaded disclosure rejected by verifier: ${reason}`);
         return;
       }
-      const fallbackCode =
+
+      const fallbackSchemeCode = (item: PortfolioHoldingItem) =>
+        item.schemeCode ??
         9_000_000 +
-        Math.abs(
-          Array.from(holding.id).reduce((acc, ch) => (acc * 31 + ch.charCodeAt(0)) | 0, 7),
-        );
-      const schemeCode = holding.schemeCode ?? fallbackCode;
-      const customDoc: FundHoldingsDocument = {
-        schemeCode,
-        isinGrowth: holding.isin,
-        schemeName: holding.schemeName,
-        amcId: 'custom-upload',
-        amcName: holding.amcName || 'User Uploaded AMC Disclosure',
-        category: holding.category,
-        disclosureDate:
-          parsed.detectedDisclosureDate ?? new Date().toISOString().slice(0, 10),
-        sourceLabel: `Manual Client Disclosure (${file.name})`,
-        lastCheckedAt: new Date().toISOString(),
-        verification: parsed.verification,
-        holdings: parsed.holdings,
-      };
-      setDisclosureDocs((prev) => [
-        ...prev.filter((d) => d.schemeCode !== schemeCode),
-        customDoc,
-      ]);
+          Math.abs(
+            Array.from(item.id).reduce((acc, ch) => (acc * 31 + ch.charCodeAt(0)) | 0, 7),
+          );
+
+      const amcIdHint =
+        resolveHoldingAmcSlug(holding, manifest) || 'custom-upload';
+
+      // For multi-sheet workbooks / ZIPs, auto-match all portfolio schemes present in the upload
+      const newDocs: FundHoldingsDocument[] = [];
+      const portfolioCandidates = holdings.map((h) => ({
+        schemeCode: fallbackSchemeCode(h),
+        schemeName: h.schemeName,
+        category: h.category,
+        isinGrowth: h.isin,
+      }));
+
+      for (const cand of verifiedCandidates) {
+        const title = cand.extractedSchemeTitle ?? cand.sheetName;
+        const matched = matchExtractedTitleToAmfiScheme(title, portfolioCandidates, amcIdHint, 0.32);
+        if (matched) {
+          const item = holdings.find((h) => fallbackSchemeCode(h) === matched.canonicalSchemeCode);
+          if (item && !newDocs.some((d) => d.schemeCode === matched.canonicalSchemeCode)) {
+            newDocs.push({
+              schemeCode: matched.canonicalSchemeCode,
+              isinGrowth: item.isin,
+              schemeName: item.schemeName,
+              amcId: amcIdHint,
+              amcName: item.amcName || 'User Uploaded AMC Disclosure',
+              category: item.category,
+              disclosureDate:
+                cand.detectedDisclosureDate ?? new Date().toISOString().slice(0, 10),
+              sourceLabel: `Manual Client Disclosure (${file.name})`,
+              lastCheckedAt: new Date().toISOString(),
+              verification: cand.parsed.verification,
+              holdings: cand.parsed.holdings,
+            });
+          }
+        }
+      }
+
+      // Always bind at least the clicked holding if no multi-sheet name match resolved it directly
+      const targetCode = fallbackSchemeCode(holding);
+      if (!newDocs.some((d) => d.schemeCode === targetCode)) {
+        const bestCand = verifiedCandidates
+          .slice()
+          .sort((a, b) => b.parsed.verification.score - a.parsed.verification.score)[0];
+        newDocs.push({
+          schemeCode: targetCode,
+          isinGrowth: holding.isin,
+          schemeName: holding.schemeName,
+          amcId: amcIdHint,
+          amcName: holding.amcName || 'User Uploaded AMC Disclosure',
+          category: holding.category,
+          disclosureDate:
+            bestCand.detectedDisclosureDate ?? new Date().toISOString().slice(0, 10),
+          sourceLabel: `Manual Client Disclosure (${file.name})`,
+          lastCheckedAt: new Date().toISOString(),
+          verification: bestCand.parsed.verification,
+          holdings: bestCand.parsed.holdings,
+        });
+      }
+
+      setDisclosureDocs((prev) => {
+        const nextMap = new Map(prev.map((d) => [d.schemeCode, d]));
+        for (const doc of newDocs) nextMap.set(doc.schemeCode, doc);
+        return Array.from(nextMap.values());
+      });
       setManualUploadHoldingId(null);
       setStatusMsg(
-        `Verified & loaded ${parsed.holdings.length} underlying holdings from ${file.name}.`,
+        newDocs.length > 1
+          ? `Verified & mapped ${newDocs.length} schemes from ${file.name}.`
+          : `Verified & loaded ${newDocs[0].holdings.length} underlying holdings from ${file.name}.`,
       );
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Failed to read disclosure file.');
@@ -983,6 +1122,8 @@ export function PortfolioXRayWorkspace() {
                   {holdings.map((h) => {
                     const weight = totalValue > 0 ? (h.marketValue / totalValue) * 100 : 0;
                     const hasDisclosure = matchHoldingToDisclosure(h, disclosureDocs) !== null;
+                    const amcSlug = resolveHoldingAmcSlug(h, manifest);
+                    const portalHref = amcSlug ? manifest?.amcStatuses[amcSlug]?.sourceUrl : '';
                     return (
                       <tr key={h.id} className="border-b border-[var(--ad-rule)]/60">
                         <td className="py-3 pr-4">
@@ -992,7 +1133,7 @@ export function PortfolioXRayWorkspace() {
                             {h.xirrPct !== null ? ` · XIRR ${h.xirrPct}%` : ''}
                           </p>
                           {!hasDisclosure && (
-                            <div className="mt-1.5 flex items-center gap-2 artha-no-print">
+                            <div className="mt-1.5 flex flex-wrap items-center gap-2 artha-no-print">
                               <span className="artha-mono text-[10px] text-[var(--ad-warning)]">
                                 No cached SEBI disclosure
                               </span>
@@ -1003,22 +1144,32 @@ export function PortfolioXRayWorkspace() {
                                     manualUploadHoldingId === h.id ? null : h.id,
                                   )
                                 }
-                                className="text-[11px] text-[var(--ad-blue)] underline min-h-[44px] px-1"
+                                className="text-[11px] text-[var(--ad-blue)] underline min-h-[44px] inline-flex items-center px-1"
                               >
-                                Upload AMC .xlsx
+                                Upload AMC File
                               </button>
+                              {portalHref && (
+                                <a
+                                  href={portalHref}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="text-[11px] text-[var(--ad-graphite)] hover:text-[var(--ad-ink)] underline min-h-[44px] inline-flex items-center px-1"
+                                >
+                                  Open AMC Portal ↗
+                                </a>
+                              )}
                             </div>
                           )}
                           {manualUploadHoldingId === h.id && (
                             <div className="mt-2 artha-no-print">
-                              <label className="artha-btn-outline text-[11px] px-3 min-h-[36px] inline-flex items-center gap-2 cursor-pointer">
+                              <label className="artha-btn-outline text-[11px] px-3 min-h-[44px] inline-flex items-center gap-2 cursor-pointer">
                                 <input
                                   type="file"
-                                  accept=".xlsx,.xls,.csv"
+                                  accept=".xlsx,.xls,.csv,.zip,.pdf,application/pdf,application/zip"
                                   onChange={(e) => handleManualDisclosureUpload(e, h)}
                                   className="sr-only"
                                 />
-                                <span>Select .xlsx / .csv</span>
+                                <span>Select .xlsx / .xls / .csv / .zip / .pdf</span>
                               </label>
                             </div>
                           )}
@@ -1079,8 +1230,9 @@ export function PortfolioXRayWorkspace() {
             <div className="space-y-6">
               {breakdown.overlapPairs.length === 0 ? (
                 <div className="artha-sheet text-sm text-[var(--ad-graphite)]">
-                  Map at least 2 equity schemes with SEBI monthly disclosures (or upload AMC `.xlsx`
-                  files in the Holdings tab) to compute stock-level overlap. You can also use{' '}
+                  Map at least 2 equity schemes with SEBI monthly disclosures (or upload AMC{' '}
+                  <code>.xlsx</code> / <code>.xls</code> / <code>.csv</code> / <code>.zip</code> /{' '}
+                  <code>.pdf</code> files in the Holdings tab) to compute stock-level overlap. You can also use{' '}
                   <button
                     type="button"
                     onClick={() => setActiveTab('correlation')}

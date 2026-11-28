@@ -96,7 +96,7 @@ export function numericToSifCode(code: number): string | null {
   return null;
 }
 
-function parseSifNavText(text: string): Array<{
+export function parseSifNavText(text: string): Array<{
   sifCode: string;
   schemeCode: number;
   schemeName: string;

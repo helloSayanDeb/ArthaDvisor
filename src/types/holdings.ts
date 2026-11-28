@@ -62,6 +62,7 @@ export interface HoldingsManifest {
       equityPct: number;
       holdingCount: number;
       verified: boolean;
+      canonicalSchemeCode?: number;
     }
   >;
 }

@@ -17,7 +17,11 @@ const CSP_DIRECTIVES = [
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
-  serverExternalPackages: ['xlsx', 'node-cron'],
+  serverExternalPackages: ['xlsx', 'node-cron', 'fflate'],
+  outputFileTracingIncludes: {
+    '/api/holdings/[amcId]': ['./data/holdings/**/*'],
+    '/api/cron/sync-holdings': ['./data/holdings/**/*'],
+  },
   images: {
     unoptimized: true,
   },

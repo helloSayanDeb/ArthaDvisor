@@ -42,19 +42,38 @@ export async function GET(
         );
       }
 
+      const lookupCode = indexEntry.canonicalSchemeCode ?? Number(key);
       const amcRaw = await fs.readFile(path.join(holdingsDir, `${indexEntry.amcId}.json`), 'utf-8');
       const parsed = JSON.parse(amcRaw) as AmcShardedFile | FundHoldingsDocument;
       if ('schemes' in parsed && Array.isArray(parsed.schemes)) {
-        const doc = parsed.schemes.find((s) => s.schemeCode === Number(key));
+        const doc = parsed.schemes.find((s) => s.schemeCode === lookupCode);
         if (doc) {
-          return NextResponse.json(doc, {
+          const responseDoc: FundHoldingsDocument =
+            lookupCode !== Number(key)
+              ? {
+                  ...doc,
+                  schemeCode: indexEntry.schemeCode,
+                  schemeName: indexEntry.schemeName,
+                  isinGrowth: indexEntry.isinGrowth ?? doc.isinGrowth,
+                }
+              : doc;
+          return NextResponse.json(responseDoc, {
             headers: {
               'Cache-Control': 'public, s-maxage=3600, stale-while-revalidate=86400',
             },
           });
         }
-      } else if ('schemeCode' in parsed && parsed.schemeCode === Number(key)) {
-        return NextResponse.json(parsed, {
+      } else if ('schemeCode' in parsed && parsed.schemeCode === lookupCode) {
+        const responseDoc: FundHoldingsDocument =
+          lookupCode !== Number(key)
+            ? {
+                ...parsed,
+                schemeCode: indexEntry.schemeCode,
+                schemeName: indexEntry.schemeName,
+                isinGrowth: indexEntry.isinGrowth ?? parsed.isinGrowth,
+              }
+            : parsed;
+        return NextResponse.json(responseDoc, {
           headers: {
             'Cache-Control': 'public, s-maxage=3600, stale-while-revalidate=86400',
           },

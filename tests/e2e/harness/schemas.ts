@@ -470,6 +470,7 @@ export const HoldingsManifestSchema = z.object({
       equityPct: z.number(),
       holdingCount: z.number().int().nonnegative(),
       verified: z.boolean(),
+      canonicalSchemeCode: z.number().int().positive().optional(),
     })
   ),
 }) satisfies z.ZodType<HoldingsManifest>;

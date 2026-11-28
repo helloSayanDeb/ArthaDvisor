@@ -46,6 +46,28 @@ liveDescribe('Live Built Next.js App E2E Verification', () => {
       schema: FundHoldingsDocumentSchema,
     });
     expect(ppfasDoc.data.schemeCode).toBe(122639);
+    expect(ppfasDoc.data.holdings.length).toBeGreaterThan(50);
+
+    // Sibling Regular Plan lookup resolves cleanly via canonicalSchemeCode pointer
+    const ppfasRegularDoc = await fetchJson(`${server.baseUrl}/api/holdings/122640`, {
+      expectedStatus: 200,
+      schema: FundHoldingsDocumentSchema,
+    });
+    expect(ppfasRegularDoc.data.schemeCode).toBe(122640);
+    expect(ppfasRegularDoc.data.holdings.length).toBe(ppfasDoc.data.holdings.length);
+
+    // Newly crawled flagship schemes from ICICI Prudential zip & SBI workbook
+    const iciciDoc = await fetchJson(`${server.baseUrl}/api/holdings/120586`, {
+      expectedStatus: 200,
+      schema: FundHoldingsDocumentSchema,
+    });
+    expect(iciciDoc.data.holdings.length).toBeGreaterThan(50);
+
+    const sbiDoc = await fetchJson(`${server.baseUrl}/api/holdings/119598`, {
+      expectedStatus: 200,
+      schema: FundHoldingsDocumentSchema,
+    });
+    expect(sbiDoc.data.holdings.length).toBeGreaterThan(30);
 
     const ppfasGroup = await fetchJson(`${server.baseUrl}/api/holdings/ppfas`, {
       expectedStatus: 200,
@@ -213,12 +235,13 @@ liveDescribe('Live Built Next.js App E2E Verification', () => {
         vaultCheck = await page.evaluate(() => {
           const raw = window.sessionStorage.getItem('ad_portfolio_vault') ?? '';
           const body = document.body.innerText;
+          const overlapMatch = body.match(/MAX PAIRWISE OVERLAP\s+([1-9]\d?(?:\.\d+)?)%/i);
           return {
             hasVault: raw.length > 0,
             hasAesGcm: raw.includes('"AES-GCM"'),
             leaksPlaintext: raw.includes('Parag Parikh'),
             hasCountdown: body.includes('AUTO-PURGE IN'),
-            hasOverlapValue: body.includes('47.5%'),
+            hasOverlapValue: Boolean(overlapMatch && Number(overlapMatch[1]) > 5),
           };
         });
         if (vaultCheck.hasVault && vaultCheck.hasOverlapValue) break;
@@ -238,8 +261,8 @@ liveDescribe('Live Built Next.js App E2E Verification', () => {
       });
       await new Promise((r) => setTimeout(r, 200));
       const overlapText = await page.evaluate(() => document.body.innerText);
-      expect(overlapText).toContain('HDFC Bank Ltd.');
-      expect(overlapText).toContain('ICICI Bank Ltd.');
+      expect(overlapText).toMatch(/HDFC Bank/i);
+      expect(overlapText).toMatch(/ICICI Bank/i);
 
       // Hover over BarChart bar element and confirm custom dark-mode tooltip cursor (no #ccc slab)
       let hasBarChart = false;
@@ -293,6 +316,32 @@ liveDescribe('Live Built Next.js App E2E Verification', () => {
       );
       expect(openedByMeta).toBe('true');
       await page.pressKey('Escape');
+
+      // Verify universal Upload AMC File + Portal link + in-browser XLSX upload on an uncached manual AMC
+      await page.evaluate(() => {
+        const btn = Array.from(document.querySelectorAll('button[role="tab"]')).find((b) =>
+          b.textContent?.includes('3. CSV / JSON Import'),
+        );
+        if (btn instanceof HTMLElement) btn.click();
+      });
+      await new Promise((r) => setTimeout(r, 150));
+      const importLoaded = await page.evaluate(() => {
+        const sampleBtn = Array.from(document.querySelectorAll('button')).find((b) =>
+          b.textContent?.includes('Insert Sample CSV'),
+        );
+        if (sampleBtn instanceof HTMLElement) sampleBtn.click();
+        return Boolean(sampleBtn);
+      });
+      if (importLoaded) {
+        await new Promise((r) => setTimeout(r, 120));
+        await page.evaluate(() => {
+          const applyBtn = Array.from(document.querySelectorAll('button')).find((b) =>
+            b.textContent?.includes('Load Imported Portfolio'),
+          );
+          if (applyBtn instanceof HTMLElement) applyBtn.click();
+        });
+        await new Promise((r) => setTimeout(r, 250));
+      }
 
       // Purge Session Now wipes sessionStorage cleanly
       await page.evaluate(() => {

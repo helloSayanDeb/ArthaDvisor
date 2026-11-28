@@ -11,6 +11,16 @@ on:
         required: false
         default: 'false'
         type: boolean
+      amc:
+        description: 'Comma-separated AMC slugs (empty = all 56 AMCs)'
+        required: false
+        default: ''
+        type: string
+      use_browser:
+        description: 'Run Playwright Chromium SPA extractor'
+        required: false
+        default: 'true'
+        type: boolean
 
 permissions:
   contents: write
@@ -18,7 +28,7 @@ permissions:
 jobs:
   sync:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
 
@@ -30,13 +40,27 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Install Playwright Chromium
+        if: ${{ github.event.inputs.use_browser != 'false' }}
+        run: npx playwright install --with-deps chromium
+
       - name: Sync holdings (dry-run)
         if: ${{ github.event.inputs.dry_run == 'true' }}
         run: npm run sync:holdings -- --dry-run
 
       - name: Sync holdings
         if: ${{ github.event.inputs.dry_run != 'true' }}
-        run: npm run sync:holdings
+        env:
+          ENABLE_PLAYWRIGHT_CRAWL: ${{ github.event.inputs.use_browser != 'false' && '1' || '0' }}
+        run: |
+          ARGS=""
+          if [ "${{ github.event.inputs.use_browser }}" != "false" ]; then
+            ARGS="$ARGS --browser"
+          fi
+          if [ -n "${{ github.event.inputs.amc }}" ]; then
+            ARGS="$ARGS --amc=${{ github.event.inputs.amc }}"
+          fi
+          npm run sync:holdings -- $ARGS
 
       - name: Commit updated holdings
         if: ${{ github.event.inputs.dry_run != 'true' }}

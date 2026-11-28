@@ -17,6 +17,7 @@
   },
   "dependencies": {
     "@tanstack/react-query": "^5.90.2",
+    "fflate": "^0.8.3",
     "motion": "^12.23.24",
     "next": "^16.0.3",
     "node-cron": "^4.2.1",
