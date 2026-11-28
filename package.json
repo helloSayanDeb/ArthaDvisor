@@ -1,0 +1,49 @@
+{
+  "name": "mf-tool",
+  "version": "2.0.0",
+  "private": true,
+  "description": "ArthaDvisor — Quantitative Indian Mutual Fund Planning, Historical Research & Portfolio X-Ray Suite",
+  "scripts": {
+    "postinstall": "node scripts/copy-pdf-worker.mjs",
+    "dev": "next dev",
+    "build": "node scripts/copy-pdf-worker.mjs && next build",
+    "start": "next start",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "sync:holdings": "tsx scripts/sync-holdings.ts",
+    "cron:local": "tsx scripts/cron-local.ts"
+  },
+  "dependencies": {
+    "@tanstack/react-query": "^5.90.2",
+    "motion": "^12.23.24",
+    "next": "^16.0.3",
+    "node-cron": "^4.2.1",
+    "pdfjs-dist": "^5.4.394",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "recharts": "^2.15.4",
+    "reicon-react": "^1.2.6",
+    "xlsx": "^0.18.5",
+    "zod": "^4.1.12"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.1",
+    "@tailwindcss/postcss": "^4.1.17",
+    "@testing-library/react": "^16.3.0",
+    "@types/node": "^24.10.1",
+    "@types/node-cron": "^3.0.11",
+    "@types/react": "^19.2.6",
+    "@types/react-dom": "^19.2.3",
+    "@vitejs/plugin-react": "^5.1.1",
+    "@vitest/coverage-v8": "^4.1.12",
+    "eslint": "^9.39.1",
+    "eslint-config-next": "^16.0.3",
+    "jsdom": "^27.2.0",
+    "tailwindcss": "^4.1.17",
+    "tsx": "^4.20.6",
+    "typescript": "^5.9.3",
+    "vitest": "^4.0.10"
+  }
+}

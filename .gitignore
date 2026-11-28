@@ -1,0 +1,21 @@
+# Dependencies & Build
+node_modules/
+.next/
+out/
+dist/
+coverage/
+
+# Environment & Secrets
+.env
+.env.local
+.env.*.local
+
+# OS & Editor
+.DS_Store
+Thumbs.db
+*.log
+
+# Local Design Reference (excluded from repository branding)
+Design_Idea.md
+public/pdf.worker.min.mjs
+tsconfig.tsbuildinfo

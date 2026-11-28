@@ -1,0 +1,71 @@
+/* ArthaDvisor Design System — Architectural Dark Blueprint Tokens
+ * Deep drafting charcoal canvas, crisp light ink & hairlines, luminous blueprint blue, and optical numerals.
+ */
+:root {
+  color-scheme: dark;
+
+  /* Core Dark Surfaces & Inverted Light Ink */
+  --ad-paper: #121212;
+  --ad-sheet: #1C1C1A;
+  --ad-tile: #242421;
+  --ad-fig: #2D2D29;
+  --ad-rule: #34342F;
+  --ad-ink: #F5F5F1;
+  --ad-on-ink: #121212;
+
+  /* Light Text & Technical Drawing Lines */
+  --ad-muted: #98988F;
+  --ad-muted-soft: #86867F;
+  --ad-graphite: #B8B8AF;
+  --ad-pencil: #A3A39B;
+  --ad-ink-drawing: #E6E6E1;
+
+  /* Blueprint Selection Accent */
+  --ad-blue-fill: #4353FF;
+  --ad-blue: #7584FF;
+  --ad-blue-soft: color-mix(in srgb, #4353FF 16%, var(--ad-sheet));
+  --ad-blue-border: color-mix(in srgb, var(--ad-blue) 36%, transparent);
+
+  /* Semantic Status (high contrast on dark sheet & paper) */
+  --ad-positive: #4ADE80;
+  --ad-positive-soft: color-mix(in srgb, #22C55E 14%, var(--ad-sheet));
+  --ad-warning: #FBBF24;
+  --ad-warning-soft: color-mix(in srgb, #F59E0B 14%, var(--ad-sheet));
+  --ad-critical: #F87171;
+  --ad-critical-soft: color-mix(in srgb, #EF4444 15%, var(--ad-sheet));
+
+  /* Dot Grid */
+  --ad-grid: 22px;
+  --ad-dot: color-mix(in srgb, var(--ad-ink) 14%, transparent);
+
+  /* Typography */
+  --ad-font-display: var(--font-instrument-sans), system-ui, sans-serif;
+  --ad-font-body: var(--font-urbanist), system-ui, sans-serif;
+  --ad-font-mono: var(--font-ibm-plex-mono), ui-monospace, monospace;
+
+  /* Radii & Hairlines */
+  --ad-r-btn: 6px;
+  --ad-r-tile: 4px;
+  --ad-r-bar: 9px;
+  --ad-r-pill: 999px;
+  --ad-hair: 1px;
+
+  /* Shadows */
+  --ad-shadow-btn: 0 10px 30px -12px rgba(0, 0, 0, 0.78);
+  --ad-shadow-btn-hover: 0 14px 34px -12px color-mix(in srgb, var(--ad-blue-fill) 65%, transparent);
+  --ad-shadow-sheet: 0 1px 0 rgba(255, 255, 255, 0.03), 0 28px 60px -36px rgba(0, 0, 0, 0.85);
+
+  /* Drawing Stroke Weights */
+  --ad-stroke-outline: 1.5px;
+  --ad-stroke-line: 1.05px;
+  --ad-stroke-guide: 0.75px;
+  --ad-stroke-axis: 0.6px;
+  --ad-stroke-hatch: 0.5px;
+
+  /* Motion */
+  --ad-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ad-ease-draw: cubic-bezier(0.65, 0.05, 0.25, 1);
+  --ad-dur-quick: 180ms;
+  --ad-dur-state: 280ms;
+  --ad-dur-draw: 800ms;
+}

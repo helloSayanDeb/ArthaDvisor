@@ -1,0 +1,190 @@
+{
+  "amcId": "nippon-india",
+  "amcName": "Nippon India Mutual Fund",
+  "disclosureDate": "2026-10-31",
+  "lastCheckedAt": "2026-11-27T21:32:09.771Z",
+  "schemes": [
+    {
+      "schemeCode": 118778,
+      "isinGrowth": "INF204K01K15",
+      "schemeName": "Nippon India Small Cap Fund - Direct Plan - Growth",
+      "amcId": "nippon-india",
+      "amcName": "Nippon India Mutual Fund",
+      "category": "Equity Scheme - Small Cap Fund",
+      "disclosureDate": "2026-10-31",
+      "sourceLabel": "Bundled SEBI Monthly Disclosure Baseline (Nippon India Mutual Fund)",
+      "lastCheckedAt": "2026-11-27T18:35:00.000Z",
+      "verification": {
+        "passed": true,
+        "score": 98,
+        "totalEquityPct": 95,
+        "totalWeightPct": 100,
+        "validIsinRatio": 1,
+        "warnings": []
+      },
+      "holdings": [
+        {
+          "isin": "INE04I401011",
+          "instrumentName": "KPIT Technologies Ltd.",
+          "sector": "Information Technology",
+          "marketCap": "Small Cap",
+          "weightPct": 5.5
+        },
+        {
+          "isin": "INE745G01043",
+          "instrumentName": "Multi Commodity Exchange of India Ltd.",
+          "sector": "Financial Services",
+          "marketCap": "Small Cap",
+          "weightPct": 5.4
+        },
+        {
+          "isin": "INE732A01036",
+          "instrumentName": "Kirloskar Brothers Ltd.",
+          "sector": "Capital Goods",
+          "marketCap": "Small Cap",
+          "weightPct": 5.2
+        },
+        {
+          "isin": "INE736A01011",
+          "instrumentName": "Central Depository Services (India) Ltd.",
+          "sector": "Financial Services",
+          "marketCap": "Small Cap",
+          "weightPct": 5.1
+        },
+        {
+          "isin": "INE372A01015",
+          "instrumentName": "Apar Industries Ltd.",
+          "sector": "Capital Goods",
+          "marketCap": "Small Cap",
+          "weightPct": 5
+        },
+        {
+          "isin": "INE918Z01012",
+          "instrumentName": "Kaynes Technology India Ltd.",
+          "sector": "Capital Goods",
+          "marketCap": "Small Cap",
+          "weightPct": 4.8
+        },
+        {
+          "isin": "INE472A01039",
+          "instrumentName": "Blue Star Ltd.",
+          "sector": "Consumer Durables",
+          "marketCap": "Small Cap",
+          "weightPct": 4.7
+        },
+        {
+          "isin": "INE299U01018",
+          "instrumentName": "Crompton Greaves Consumer Electricals Ltd.",
+          "sector": "Consumer Durables",
+          "marketCap": "Small Cap",
+          "weightPct": 4.6
+        },
+        {
+          "isin": "INE036D01028",
+          "instrumentName": "Karur Vysya Bank Ltd.",
+          "sector": "Financial Services",
+          "marketCap": "Small Cap",
+          "weightPct": 4.5
+        },
+        {
+          "isin": "INE791I01019",
+          "instrumentName": "Brigade Enterprises Ltd.",
+          "sector": "Realty",
+          "marketCap": "Small Cap",
+          "weightPct": 4.4
+        },
+        {
+          "isin": "INE302A01020",
+          "instrumentName": "Exide Industries Ltd.",
+          "sector": "Automobile and Auto Components",
+          "marketCap": "Mid Cap",
+          "weightPct": 4.3
+        },
+        {
+          "isin": "INE944F01028",
+          "instrumentName": "Radico Khaitan Ltd.",
+          "sector": "Fast Moving Consumer Goods",
+          "marketCap": "Small Cap",
+          "weightPct": 4.2
+        },
+        {
+          "isin": "INE120A01034",
+          "instrumentName": "Carborundum Universal Ltd.",
+          "sector": "Capital Goods",
+          "marketCap": "Small Cap",
+          "weightPct": 4.1
+        },
+        {
+          "isin": "INE881D01027",
+          "instrumentName": "Oracle Financial Services Software Ltd.",
+          "sector": "Information Technology",
+          "marketCap": "Mid Cap",
+          "weightPct": 4.1
+        },
+        {
+          "isin": "INE491A01021",
+          "instrumentName": "City Union Bank Ltd.",
+          "sector": "Financial Services",
+          "marketCap": "Small Cap",
+          "weightPct": 3.9
+        },
+        {
+          "isin": "INE528G01035",
+          "instrumentName": "Yes Bank Ltd.",
+          "sector": "Financial Services",
+          "marketCap": "Mid Cap",
+          "weightPct": 3.9
+        },
+        {
+          "isin": "INE572A01036",
+          "instrumentName": "JB Chemicals & Pharmaceuticals Ltd.",
+          "sector": "Healthcare",
+          "marketCap": "Small Cap",
+          "weightPct": 3.8
+        },
+        {
+          "isin": "INE891D01026",
+          "instrumentName": "Redington Ltd.",
+          "sector": "Services",
+          "marketCap": "Small Cap",
+          "weightPct": 3.7
+        },
+        {
+          "isin": "INE947Q01028",
+          "instrumentName": "Laurus Labs Ltd.",
+          "sector": "Healthcare",
+          "marketCap": "Small Cap",
+          "weightPct": 3.6
+        },
+        {
+          "isin": "INE220B01022",
+          "instrumentName": "Kalpataru Projects International Ltd.",
+          "sector": "Construction",
+          "marketCap": "Small Cap",
+          "weightPct": 3.5
+        },
+        {
+          "isin": "INE389H01022",
+          "instrumentName": "KEC International Ltd.",
+          "sector": "Construction",
+          "marketCap": "Small Cap",
+          "weightPct": 3.4
+        },
+        {
+          "isin": "INE148I01020",
+          "instrumentName": "Sammaan Capital Ltd.",
+          "sector": "Financial Services",
+          "marketCap": "Small Cap",
+          "weightPct": 3.3
+        },
+        {
+          "isin": "TREPS0000001",
+          "instrumentName": "TREPS / Cash & Cash Equivalents",
+          "sector": "Cash & Equivalents",
+          "marketCap": "Cash / TREPS",
+          "weightPct": 5
+        }
+      ]
+    }
+  ]
+}

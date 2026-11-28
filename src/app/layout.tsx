@@ -1,0 +1,67 @@
+import type { Metadata, Viewport } from 'next';
+import { IBM_Plex_Mono, Instrument_Sans, Urbanist } from 'next/font/google';
+import './globals.css';
+import { Providers } from './providers';
+
+const instrumentSans = Instrument_Sans({
+  subsets: ['latin'],
+  weight: ['400', '500', '600'],
+  variable: '--font-instrument-sans',
+  display: 'swap',
+});
+
+const urbanist = Urbanist({
+  subsets: ['latin'],
+  weight: ['400', '500', '600'],
+  variable: '--font-urbanist',
+  display: 'swap',
+});
+
+const ibmPlexMono = IBM_Plex_Mono({
+  subsets: ['latin'],
+  weight: ['400', '500', '600'],
+  variable: '--font-ibm-plex-mono',
+  display: 'swap',
+});
+
+export const metadata: Metadata = {
+  title: 'ArthaDvisor — Quantitative MF Planning Suite',
+  description:
+    'Free, open-source Indian mutual fund planning, historical research, portfolio X-ray, and tax-aware SWP simulator. Zero data leaves your browser.',
+  keywords: [
+    'mutual fund',
+    'SIP calculator',
+    'XIRR',
+    'rolling returns',
+    'portfolio overlap',
+    'India',
+    'AMFI',
+  ],
+  authors: [{ name: 'ArthaDvisor' }],
+  robots: 'index, follow',
+  icons: {
+    icon: [
+      { url: '/favicon.ico', sizes: 'any' },
+      { url: '/icon.svg', type: 'image/svg+xml' },
+    ],
+  },
+};
+
+export const viewport: Viewport = {
+  themeColor: '#121212',
+  width: 'device-width',
+  initialScale: 1,
+};
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <html
+      lang="en"
+      className={`dark ${instrumentSans.variable} ${urbanist.variable} ${ibmPlexMono.variable}`}
+    >
+      <body className="bg-[var(--ad-paper)] text-[var(--ad-ink)] antialiased">
+        <Providers>{children}</Providers>
+      </body>
+    </html>
+  );
+}

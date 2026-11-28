@@ -1,0 +1,162 @@
+{
+  "amcId": "ppfas",
+  "amcName": "PPFAS Mutual Fund",
+  "disclosureDate": "2026-10-31",
+  "lastCheckedAt": "2026-11-27T21:32:09.771Z",
+  "schemes": [
+    {
+      "schemeCode": 122639,
+      "isinGrowth": "INF879O01027",
+      "schemeName": "Parag Parikh Flexi Cap Fund - Direct Plan - Growth",
+      "amcId": "ppfas",
+      "amcName": "PPFAS Mutual Fund",
+      "category": "Equity Scheme - Flexi Cap Fund",
+      "disclosureDate": "2026-10-31",
+      "sourceLabel": "Bundled SEBI Monthly Disclosure Baseline (PPFAS Mutual Fund)",
+      "lastCheckedAt": "2026-11-27T18:35:00.000Z",
+      "verification": {
+        "passed": true,
+        "score": 98,
+        "totalEquityPct": 84.5,
+        "totalWeightPct": 100,
+        "validIsinRatio": 1,
+        "warnings": []
+      },
+      "holdings": [
+        {
+          "isin": "INE040A01034",
+          "instrumentName": "HDFC Bank Ltd.",
+          "sector": "Financial Services",
+          "marketCap": "Large Cap",
+          "weightPct": 8.4
+        },
+        {
+          "isin": "INE090A01021",
+          "instrumentName": "ICICI Bank Ltd.",
+          "sector": "Financial Services",
+          "marketCap": "Large Cap",
+          "weightPct": 7.2
+        },
+        {
+          "isin": "INE009A01021",
+          "instrumentName": "Infosys Ltd.",
+          "sector": "Information Technology",
+          "marketCap": "Large Cap",
+          "weightPct": 6.1
+        },
+        {
+          "isin": "INE154A01025",
+          "instrumentName": "ITC Ltd.",
+          "sector": "Fast Moving Consumer Goods",
+          "marketCap": "Large Cap",
+          "weightPct": 5.5
+        },
+        {
+          "isin": "INE002A01018",
+          "instrumentName": "Reliance Industries Ltd.",
+          "sector": "Oil Gas & Consumable Fuels",
+          "marketCap": "Large Cap",
+          "weightPct": 5.3
+        },
+        {
+          "isin": "INE467B01029",
+          "instrumentName": "Tata Consultancy Services Ltd.",
+          "sector": "Information Technology",
+          "marketCap": "Large Cap",
+          "weightPct": 4.8
+        },
+        {
+          "isin": "INE397D01024",
+          "instrumentName": "Bharti Airtel Ltd.",
+          "sector": "Telecommunication",
+          "marketCap": "Large Cap",
+          "weightPct": 4.4
+        },
+        {
+          "isin": "INE860A01027",
+          "instrumentName": "HCL Technologies Ltd.",
+          "sector": "Information Technology",
+          "marketCap": "Large Cap",
+          "weightPct": 4.3
+        },
+        {
+          "isin": "INE238A01034",
+          "instrumentName": "Axis Bank Ltd.",
+          "sector": "Financial Services",
+          "marketCap": "Large Cap",
+          "weightPct": 3.9
+        },
+        {
+          "isin": "INE101A01026",
+          "instrumentName": "Mahindra & Mahindra Ltd.",
+          "sector": "Automobile and Auto Components",
+          "marketCap": "Large Cap",
+          "weightPct": 3.6
+        },
+        {
+          "isin": "INE021A01026",
+          "instrumentName": "Asian Paints Ltd.",
+          "sector": "Consumer Durables",
+          "marketCap": "Large Cap",
+          "weightPct": 3.5
+        },
+        {
+          "isin": "US02079K3059",
+          "instrumentName": "Alphabet Inc. (Class A)",
+          "sector": "Global Technology",
+          "marketCap": "Other",
+          "weightPct": 4.5
+        },
+        {
+          "isin": "INE522F01014",
+          "instrumentName": "Coal India Ltd.",
+          "sector": "Oil Gas & Consumable Fuels",
+          "marketCap": "Large Cap",
+          "weightPct": 4.3
+        },
+        {
+          "isin": "US5949181045",
+          "instrumentName": "Microsoft Corp.",
+          "sector": "Global Technology",
+          "marketCap": "Other",
+          "weightPct": 4.2
+        },
+        {
+          "isin": "INE752E01010",
+          "instrumentName": "Power Grid Corporation of India Ltd.",
+          "sector": "Power",
+          "marketCap": "Large Cap",
+          "weightPct": 4.1
+        },
+        {
+          "isin": "INE118A01012",
+          "instrumentName": "Bajaj Holdings & Investment Ltd.",
+          "sector": "Financial Services",
+          "marketCap": "Large Cap",
+          "weightPct": 3.9
+        },
+        {
+          "isin": "US30303M1027",
+          "instrumentName": "Meta Platforms Inc.",
+          "sector": "Global Technology",
+          "marketCap": "Other",
+          "weightPct": 3.5
+        },
+        {
+          "isin": "US0231351067",
+          "instrumentName": "Amazon.com Inc.",
+          "sector": "Global Technology",
+          "marketCap": "Other",
+          "weightPct": 3
+        },
+        {
+          "isin": "TREPS0000001",
+          "instrumentName": "TREPS / Cash & Cash Equivalents",
+          "sector": "Cash & Equivalents",
+          "marketCap": "Cash / TREPS",
+          "weightPct": 15.5
+        }
+      ]
+    }
+  ]
+}

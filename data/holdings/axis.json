@@ -1,0 +1,169 @@
+{
+  "amcId": "axis",
+  "amcName": "Axis Mutual Fund",
+  "disclosureDate": "2026-10-31",
+  "lastCheckedAt": "2026-11-27T21:32:09.771Z",
+  "schemes": [
+    {
+      "schemeCode": 120503,
+      "isinGrowth": "INF846K01DP8",
+      "schemeName": "Axis ELSS Tax Saver Fund - Direct Plan - Growth",
+      "amcId": "axis",
+      "amcName": "Axis Mutual Fund",
+      "category": "Equity Scheme - ELSS",
+      "disclosureDate": "2026-10-31",
+      "sourceLabel": "Bundled SEBI Monthly Disclosure Baseline (Axis Mutual Fund)",
+      "lastCheckedAt": "2026-11-27T18:35:00.000Z",
+      "verification": {
+        "passed": true,
+        "score": 98,
+        "totalEquityPct": 95.5,
+        "totalWeightPct": 100,
+        "validIsinRatio": 1,
+        "warnings": []
+      },
+      "holdings": [
+        {
+          "isin": "INE040A01034",
+          "instrumentName": "HDFC Bank Ltd.",
+          "sector": "Financial Services",
+          "marketCap": "Large Cap",
+          "weightPct": 8.8
+        },
+        {
+          "isin": "INE090A01021",
+          "instrumentName": "ICICI Bank Ltd.",
+          "sector": "Financial Services",
+          "marketCap": "Large Cap",
+          "weightPct": 7.9
+        },
+        {
+          "isin": "INE296A01024",
+          "instrumentName": "Bajaj Finance Ltd.",
+          "sector": "Financial Services",
+          "marketCap": "Large Cap",
+          "weightPct": 7.5
+        },
+        {
+          "isin": "INE467B01029",
+          "instrumentName": "Tata Consultancy Services Ltd.",
+          "sector": "Information Technology",
+          "marketCap": "Large Cap",
+          "weightPct": 6.3
+        },
+        {
+          "isin": "INE009A01021",
+          "instrumentName": "Infosys Ltd.",
+          "sector": "Information Technology",
+          "marketCap": "Large Cap",
+          "weightPct": 5.8
+        },
+        {
+          "isin": "INE758T01015",
+          "instrumentName": "Zomato Ltd.",
+          "sector": "Consumer Services",
+          "marketCap": "Large Cap",
+          "weightPct": 5.6
+        },
+        {
+          "isin": "INE397D01024",
+          "instrumentName": "Bharti Airtel Ltd.",
+          "sector": "Telecommunication",
+          "marketCap": "Large Cap",
+          "weightPct": 5.2
+        },
+        {
+          "isin": "INE742F01042",
+          "instrumentName": "Adani Ports and SEZ Ltd.",
+          "sector": "Services",
+          "marketCap": "Large Cap",
+          "weightPct": 4.9
+        },
+        {
+          "isin": "INE018A01030",
+          "instrumentName": "Larsen & Toubro Ltd.",
+          "sector": "Construction",
+          "marketCap": "Large Cap",
+          "weightPct": 4.8
+        },
+        {
+          "isin": "INE176B01034",
+          "instrumentName": "Havells India Ltd.",
+          "sector": "Consumer Durables",
+          "marketCap": "Mid Cap",
+          "weightPct": 4.6
+        },
+        {
+          "isin": "INE192R01011",
+          "instrumentName": "Avenue Supermarts Ltd.",
+          "sector": "Consumer Services",
+          "marketCap": "Large Cap",
+          "weightPct": 4.5
+        },
+        {
+          "isin": "INE361B01024",
+          "instrumentName": "Divi's Laboratories Ltd.",
+          "sector": "Healthcare",
+          "marketCap": "Mid Cap",
+          "weightPct": 4.4
+        },
+        {
+          "isin": "INE318A01026",
+          "instrumentName": "Pidilite Industries Ltd.",
+          "sector": "Chemicals",
+          "marketCap": "Large Cap",
+          "weightPct": 4.3
+        },
+        {
+          "isin": "INE121A01024",
+          "instrumentName": "Cholamandalam Investment & Finance Co. Ltd.",
+          "sector": "Financial Services",
+          "marketCap": "Large Cap",
+          "weightPct": 4.2
+        },
+        {
+          "isin": "INE280A01028",
+          "instrumentName": "Titan Company Ltd.",
+          "sector": "Consumer Durables",
+          "marketCap": "Large Cap",
+          "weightPct": 3.9
+        },
+        {
+          "isin": "INE044A01036",
+          "instrumentName": "Sun Pharmaceutical Industries Ltd.",
+          "sector": "Healthcare",
+          "marketCap": "Large Cap",
+          "weightPct": 3.6
+        },
+        {
+          "isin": "INE647O01011",
+          "instrumentName": "Aditya Birla Fashion & Retail Ltd.",
+          "sector": "Consumer Services",
+          "marketCap": "Mid Cap",
+          "weightPct": 3.2
+        },
+        {
+          "isin": "INE849A01020",
+          "instrumentName": "Trent Ltd.",
+          "sector": "Consumer Services",
+          "marketCap": "Large Cap",
+          "weightPct": 3.2
+        },
+        {
+          "isin": "INE237A01036",
+          "instrumentName": "Kotak Mahindra Bank Ltd.",
+          "sector": "Financial Services",
+          "marketCap": "Large Cap",
+          "weightPct": 2.8
+        },
+        {
+          "isin": "TREPS0000001",
+          "instrumentName": "TREPS / Cash & Cash Equivalents",
+          "sector": "Cash & Equivalents",
+          "marketCap": "Cash / TREPS",
+          "weightPct": 4.5
+        }
+      ]
+    }
+  ]
+}

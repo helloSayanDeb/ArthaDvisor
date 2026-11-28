@@ -1,0 +1,680 @@
+{
+  "version": "2.0.0",
+  "generatedAt": "2026-11-27T21:32:09.771Z",
+  "lastCheckedAt": "2026-11-27T21:32:09.771Z",
+  "cronScheduleIst": "31 18 * * * UTC (00:01 IST)",
+  "amcStatuses": {
+    "axis": {
+      "amcId": "axis",
+      "amcName": "Axis Mutual Fund",
+      "latestDisclosureDate": "2026-10-31",
+      "lastCheckedAt": "2026-11-27T21:32:09.771Z",
+      "status": "baseline",
+      "schemeCount": 399,
+      "sourceUrl": "https://www.axismf.com/statutory-disclosures",
+      "notes": "Verified bundled SEBI monthly disclosure baseline."
+    },
+    "franklin-templeton": {
+      "amcId": "franklin-templeton",
+      "amcName": "Franklin Templeton Mutual Fund",
+      "latestDisclosureDate": null,
+      "lastCheckedAt": "2026-11-27T21:32:09.771Z",
+      "status": "manual_upload_needed",
+      "schemeCount": 225,
+      "sourceUrl": "",
+      "notes": "Direct AMC feed unavailable; manual disclosure XLSX upload supported."
+    },
+    "hdfc": {
+      "amcId": "hdfc",
+      "amcName": "HDFC Mutual Fund",
+      "latestDisclosureDate": "2026-10-31",
+      "lastCheckedAt": "2026-11-27T21:32:09.771Z",
+      "status": "baseline",
+      "schemeCount": 579,
+      "sourceUrl": "https://www.hdfcfund.com/statutory-disclosure/portfolio/monthly-portfolio",
+      "notes": "Verified bundled SEBI monthly disclosure baseline."
+    },
+    "iti": {
+      "amcId": "iti",
+      "amcName": "ITI Mutual Fund",
+      "latestDisclosureDate": null,
+      "lastCheckedAt": "2026-11-27T21:32:09.771Z",
+      "status": "manual_upload_needed",
+      "schemeCount": 114,
+      "sourceUrl": "",
+      "notes": "Direct AMC feed unavailable; manual disclosure XLSX upload supported."
+    },
+    "kotak-mahindra": {
+      "amcId": "kotak-mahindra",
+      "amcName": "Kotak Mahindra Mutual Fund",
+      "latestDisclosureDate": "2026-10-31",
+      "lastCheckedAt": "2026-11-27T21:32:09.771Z",
+      "status": "baseline",
+      "schemeCount": 951,
+      "sourceUrl": "https://www.kotakmf.com/Information/forms-and-downloads",
+      "notes": "Verified bundled SEBI monthly disclosure baseline."
+    },
+    "aditya-birla-sun-life": {
+      "amcId": "aditya-birla-sun-life",
+      "amcName": "Aditya Birla Sun Life Mutual Fund",
+      "latestDisclosureDate": null,
+      "lastCheckedAt": "2026-11-27T21:32:09.771Z",
+      "status": "manual_upload_needed",
+      "schemeCount": 425,
+      "sourceUrl": "",
+      "notes": "Direct AMC feed unavailable; manual disclosure XLSX upload supported."
+    },
+    "bandhan": {
+      "amcId": "bandhan",
+      "amcName": "Bandhan Mutual Fund",
+      "latestDisclosureDate": null,
+      "lastCheckedAt": "2026-11-27T21:32:09.771Z",
+      "status": "manual_upload_needed",
+      "schemeCount": 434,
+      "sourceUrl": "",
+      "notes": "Direct AMC feed unavailable; manual disclosure XLSX upload supported."
+    },
+    "dsp": {
+      "amcId": "dsp",
+      "amcName": "DSP Mutual Fund",
+      "latestDisclosureDate": "2026-10-31",
+      "lastCheckedAt": "2026-11-27T21:32:09.771Z",
+      "status": "baseline",
+      "schemeCount": 363,
+      "sourceUrl": "https://www.dspim.com/mandatory-disclosures/portfolio-disclosures",
+      "notes": "Verified bundled SEBI monthly disclosure baseline."
+    },
+    "icici-prudential": {
+      "amcId": "icici-prudential",
+      "amcName": "ICICI Prudential Mutual Fund",
+      "latestDisclosureDate": "2026-10-31",
+      "lastCheckedAt": "2026-11-27T21:32:09.771Z",
+      "status": "baseline",
+      "schemeCount": 2512,
+      "sourceUrl": "https://www.icicipruamc.com/media-center/downloads?currentTabFilter=PortfolioDisclosures",
+      "notes": "Verified bundled SEBI monthly disclosure baseline."
+    },
+    "nippon-india": {
+      "amcId": "nippon-india",
+      "amcName": "Nippon India Mutual Fund",
+      "latestDisclosureDate": "2026-10-31",
+      "lastCheckedAt": "2026-11-27T21:32:09.771Z",
+      "status": "baseline",
+      "schemeCount": 1821,
+      "sourceUrl": "https://mf.nipponindiaim.com/investor-service/downloads/factsheet-and-other-disclosures",
+      "notes": "Verified bundled SEBI monthly disclosure baseline."
+    },
+    "pgim-india": {
+      "amcId": "pgim-india",
+      "amcName": "PGIM India Mutual Fund",
+      "latestDisclosureDate": null,
+      "lastCheckedAt": "2026-11-27T21:32:09.771Z",
+      "status": "manual_upload_needed",
+      "schemeCount": 191,
+      "sourceUrl": "",
+      "notes": "Direct AMC feed unavailable; manual disclosure XLSX upload supported."
+    },
+    "sbi": {
+      "amcId": "sbi",
+      "amcName": "SBI Mutual Fund",
+      "latestDisclosureDate": "2026-10-31",
+      "lastCheckedAt": "2026-11-27T21:32:09.771Z",
+      "status": "baseline",
+      "schemeCount": 494,
+      "sourceUrl": "https://www.sbimf.com/portfolios",
+      "notes": "Verified bundled SEBI monthly disclosure baseline."
+    },
+    "sundaram": {
+      "amcId": "sundaram",
+      "amcName": "Sundaram Mutual Fund",
+      "latestDisclosureDate": null,
+      "lastCheckedAt": "2026-11-27T21:32:09.771Z",
+      "status": "manual_upload_needed",
+      "schemeCount": 277,
+      "sourceUrl": "",
+      "notes": "Direct AMC feed unavailable; manual disclosure XLSX upload supported."
+    },
+    "tata": {
+      "amcId": "tata",
+      "amcName": "Tata Mutual Fund",
+      "latestDisclosureDate": null,
+      "lastCheckedAt": "2026-11-27T21:32:09.771Z",
+      "status": "manual_upload_needed",
+      "schemeCount": 401,
+      "sourceUrl": "",
+      "notes": "Direct AMC feed unavailable; manual disclosure XLSX upload supported."
+    },
+    "trust": {
+      "amcId": "trust",
+      "amcName": "Trust Mutual Fund",
+      "latestDisclosureDate": null,
+      "lastCheckedAt": "2026-11-27T21:32:09.771Z",
+      "status": "manual_upload_needed",
+      "schemeCount": 48,
+      "sourceUrl": "",
+      "notes": "Direct AMC feed unavailable; manual disclosure XLSX upload supported."
+    },
+    "union": {
+      "amcId": "union",
+      "amcName": "Union Mutual Fund",
+      "latestDisclosureDate": null,
+      "lastCheckedAt": "2026-11-27T21:32:09.771Z",
+      "status": "manual_upload_needed",
+      "schemeCount": 151,
+      "sourceUrl": "",
+      "notes": "Direct AMC feed unavailable; manual disclosure XLSX upload supported."
+    },
+    "uti": {
+      "amcId": "uti",
+      "amcName": "UTI Mutual Fund",
+      "latestDisclosureDate": "2026-10-31",
+      "lastCheckedAt": "2026-11-27T21:32:09.771Z",
+      "status": "baseline",
+      "schemeCount": 1319,
+      "sourceUrl": "https://www.utimf.com/statutory-disclosures/portfolio-disclosure",
+      "notes": "Verified bundled SEBI monthly disclosure baseline."
+    },
+    "bank-of-india": {
+      "amcId": "bank-of-india",
+      "amcName": "Bank of India Mutual Fund",
+      "latestDisclosureDate": null,
+      "lastCheckedAt": "2026-11-27T21:32:09.771Z",
+      "status": "manual_upload_needed",
+      "schemeCount": 144,
+      "sourceUrl": "",
+      "notes": "Direct AMC feed unavailable; manual disclosure XLSX upload supported."
+    },
+    "quantum": {
+      "amcId": "quantum",
+      "amcName": "Quantum Mutual Fund",
+      "latestDisclosureDate": null,
+      "lastCheckedAt": "2026-11-27T21:32:09.771Z",
+      "status": "manual_upload_needed",
+      "schemeCount": 44,
+      "sourceUrl": "",
+      "notes": "Direct AMC feed unavailable; manual disclosure XLSX upload supported."
+    },
+    "bajaj-finserv": {
+      "amcId": "bajaj-finserv",
+      "amcName": "Bajaj Finserv Mutual Fund",
+      "latestDisclosureDate": null,
+      "lastCheckedAt": "2026-11-27T21:32:09.771Z",
+      "status": "manual_upload_needed",
+      "schemeCount": 108,
+      "sourceUrl": "",
+      "notes": "Direct AMC feed unavailable; manual disclosure XLSX upload supported."
+    },
+    "quant": {
+      "amcId": "quant",
+      "amcName": "quant Mutual Fund",
+      "latestDisclosureDate": null,
+      "lastCheckedAt": "2026-11-27T21:32:09.771Z",
+      "status": "manual_upload_needed",
+      "schemeCount": 149,
+      "sourceUrl": "",
+      "notes": "Direct AMC feed unavailable; manual disclosure XLSX upload supported."
+    },
+    "capitalmind": {
+      "amcId": "capitalmind",
+      "amcName": "Capitalmind Mutual Fund",
+      "latestDisclosureDate": null,
+      "lastCheckedAt": "2026-11-27T21:32:09.771Z",
+      "status": "manual_upload_needed",
+      "schemeCount": 12,
+      "sourceUrl": "",
+      "notes": "Direct AMC feed unavailable; manual disclosure XLSX upload supported."
+    },
+    "edelweiss": {
+      "amcId": "edelweiss",
+      "amcName": "Edelweiss Mutual Fund",
+      "latestDisclosureDate": null,
+      "lastCheckedAt": "2026-11-27T21:32:09.771Z",
+      "status": "manual_upload_needed",
+      "schemeCount": 313,
+      "sourceUrl": "",
+      "notes": "Direct AMC feed unavailable; manual disclosure XLSX upload supported."
+    },
+    "lic": {
+      "amcId": "lic",
+      "amcName": "LIC Mutual Fund",
+      "latestDisclosureDate": null,
+      "lastCheckedAt": "2026-11-27T21:32:09.771Z",
+      "status": "manual_upload_needed",
+      "schemeCount": 220,
+      "sourceUrl": "",
+      "notes": "Direct AMC feed unavailable; manual disclosure XLSX upload supported."
+    },
+    "motilal-oswal": {
+      "amcId": "motilal-oswal",
+      "amcName": "Motilal Oswal Mutual Fund",
+      "latestDisclosureDate": null,
+      "lastCheckedAt": "2026-11-27T21:32:09.771Z",
+      "status": "manual_upload_needed",
+      "schemeCount": 231,
+      "sourceUrl": "",
+      "notes": "Direct AMC feed unavailable; manual disclosure XLSX upload supported."
+    },
+    "navi": {
+      "amcId": "navi",
+      "amcName": "Navi Mutual Fund",
+      "latestDisclosureDate": null,
+      "lastCheckedAt": "2026-11-27T21:32:09.771Z",
+      "status": "manual_upload_needed",
+      "schemeCount": 78,
+      "sourceUrl": "",
+      "notes": "Direct AMC feed unavailable; manual disclosure XLSX upload supported."
+    },
+    "ppfas": {
+      "amcId": "ppfas",
+      "amcName": "PPFAS Mutual Fund",
+      "latestDisclosureDate": "2026-10-31",
+      "lastCheckedAt": "2026-11-27T21:32:09.771Z",
+      "status": "baseline",
+      "schemeCount": 28,
+      "sourceUrl": "https://amc.ppfas.com/downloads/portfolio-disclosure/",
+      "notes": "Verified bundled SEBI monthly disclosure baseline."
+    },
+    "taurus": {
+      "amcId": "taurus",
+      "amcName": "Taurus Mutual Fund",
+      "latestDisclosureDate": null,
+      "lastCheckedAt": "2026-11-27T21:32:09.771Z",
+      "status": "manual_upload_needed",
+      "schemeCount": 36,
+      "sourceUrl": "",
+      "notes": "Direct AMC feed unavailable; manual disclosure XLSX upload supported."
+    },
+    "the-wealth-company": {
+      "amcId": "the-wealth-company",
+      "amcName": "The Wealth Company Mutual Fund",
+      "latestDisclosureDate": null,
+      "lastCheckedAt": "2026-11-27T21:32:09.771Z",
+      "status": "manual_upload_needed",
+      "schemeCount": 49,
+      "sourceUrl": "",
+      "notes": "Direct AMC feed unavailable; manual disclosure XLSX upload supported."
+    },
+    "unifi": {
+      "amcId": "unifi",
+      "amcName": "Unifi Mutual Fund",
+      "latestDisclosureDate": null,
+      "lastCheckedAt": "2026-11-27T21:32:09.771Z",
+      "status": "manual_upload_needed",
+      "schemeCount": 6,
+      "sourceUrl": "",
+      "notes": "Direct AMC feed unavailable; manual disclosure XLSX upload supported."
+    },
+    "jm-financial": {
+      "amcId": "jm-financial",
+      "amcName": "JM Financial Mutual Fund",
+      "latestDisclosureDate": null,
+      "lastCheckedAt": "2026-11-27T21:32:09.771Z",
+      "status": "manual_upload_needed",
+      "schemeCount": 178,
+      "sourceUrl": "",
+      "notes": "Direct AMC feed unavailable; manual disclosure XLSX upload supported."
+    },
+    "mahindra-manulife": {
+      "amcId": "mahindra-manulife",
+      "amcName": "Mahindra Manulife Mutual Fund",
+      "latestDisclosureDate": null,
+      "lastCheckedAt": "2026-11-27T21:32:09.771Z",
+      "status": "manual_upload_needed",
+      "schemeCount": 122,
+      "sourceUrl": "",
+      "notes": "Direct AMC feed unavailable; manual disclosure XLSX upload supported."
+    },
+    "baroda-bnp-paribas": {
+      "amcId": "baroda-bnp-paribas",
+      "amcName": "Baroda BNP Paribas Mutual Fund",
+      "latestDisclosureDate": null,
+      "lastCheckedAt": "2026-11-27T21:32:09.771Z",
+      "status": "manual_upload_needed",
+      "schemeCount": 234,
+      "sourceUrl": "",
+      "notes": "Direct AMC feed unavailable; manual disclosure XLSX upload supported."
+    },
+    "shriram": {
+      "amcId": "shriram",
+      "amcName": "Shriram Mutual Fund",
+      "latestDisclosureDate": null,
+      "lastCheckedAt": "2026-11-27T21:32:09.771Z",
+      "status": "manual_upload_needed",
+      "schemeCount": 39,
+      "sourceUrl": "",
+      "notes": "Direct AMC feed unavailable; manual disclosure XLSX upload supported."
+    },
+    "abakkus": {
+      "amcId": "abakkus",
+      "amcName": "Abakkus Mutual Fund",
+      "latestDisclosureDate": null,
+      "lastCheckedAt": "2026-11-27T21:32:09.771Z",
+      "status": "manual_upload_needed",
+      "schemeCount": 19,
+      "sourceUrl": "",
+      "notes": "Direct AMC feed unavailable; manual disclosure XLSX upload supported."
+    },
+    "old-bridge": {
+      "amcId": "old-bridge",
+      "amcName": "Old Bridge Mutual Fund",
+      "latestDisclosureDate": null,
+      "lastCheckedAt": "2026-11-27T21:32:09.771Z",
+      "status": "manual_upload_needed",
+      "schemeCount": 12,
+      "sourceUrl": "",
+      "notes": "Direct AMC feed unavailable; manual disclosure XLSX upload supported."
+    },
+    "invesco": {
+      "amcId": "invesco",
+      "amcName": "Invesco Mutual Fund",
+      "latestDisclosureDate": null,
+      "lastCheckedAt": "2026-11-27T21:32:09.771Z",
+      "status": "manual_upload_needed",
+      "schemeCount": 254,
+      "sourceUrl": "",
+      "notes": "Direct AMC feed unavailable; manual disclosure XLSX upload supported."
+    },
+    "whiteoak-capital": {
+      "amcId": "whiteoak-capital",
+      "amcName": "WhiteOak Capital Mutual Fund",
+      "latestDisclosureDate": null,
+      "lastCheckedAt": "2026-11-27T21:32:09.771Z",
+      "status": "manual_upload_needed",
+      "schemeCount": 82,
+      "sourceUrl": "",
+      "notes": "Direct AMC feed unavailable; manual disclosure XLSX upload supported."
+    },
+    "canara-robeco": {
+      "amcId": "canara-robeco",
+      "amcName": "Canara Robeco Mutual Fund",
+      "latestDisclosureDate": null,
+      "lastCheckedAt": "2026-11-27T21:32:09.771Z",
+      "status": "manual_upload_needed",
+      "schemeCount": 130,
+      "sourceUrl": "",
+      "notes": "Direct AMC feed unavailable; manual disclosure XLSX upload supported."
+    },
+    "groww": {
+      "amcId": "groww",
+      "amcName": "Groww Mutual Fund",
+      "latestDisclosureDate": null,
+      "lastCheckedAt": "2026-11-27T21:32:09.771Z",
+      "status": "manual_upload_needed",
+      "schemeCount": 217,
+      "sourceUrl": "",
+      "notes": "Direct AMC feed unavailable; manual disclosure XLSX upload supported."
+    },
+    "hsbc": {
+      "amcId": "hsbc",
+      "amcName": "HSBC Mutual Fund",
+      "latestDisclosureDate": null,
+      "lastCheckedAt": "2026-11-27T21:32:09.771Z",
+      "status": "manual_upload_needed",
+      "schemeCount": 282,
+      "sourceUrl": "",
+      "notes": "Direct AMC feed unavailable; manual disclosure XLSX upload supported."
+    },
+    "mirae-asset": {
+      "amcId": "mirae-asset",
+      "amcName": "Mirae Asset Mutual Fund",
+      "latestDisclosureDate": "2026-10-31",
+      "lastCheckedAt": "2026-11-27T21:32:09.771Z",
+      "status": "baseline",
+      "schemeCount": 284,
+      "sourceUrl": "https://www.miraeassetmf.co.in/downloads/portfolio",
+      "notes": "Verified bundled SEBI monthly disclosure baseline."
+    },
+    "nj": {
+      "amcId": "nj",
+      "amcName": "NJ Mutual Fund",
+      "latestDisclosureDate": null,
+      "lastCheckedAt": "2026-11-27T21:32:09.771Z",
+      "status": "manual_upload_needed",
+      "schemeCount": 25,
+      "sourceUrl": "",
+      "notes": "Direct AMC feed unavailable; manual disclosure XLSX upload supported."
+    },
+    "samco": {
+      "amcId": "samco",
+      "amcName": "Samco Mutual Fund",
+      "latestDisclosureDate": null,
+      "lastCheckedAt": "2026-11-27T21:32:09.771Z",
+      "status": "manual_upload_needed",
+      "schemeCount": 31,
+      "sourceUrl": "",
+      "notes": "Direct AMC feed unavailable; manual disclosure XLSX upload supported."
+    },
+    "360-one": {
+      "amcId": "360-one",
+      "amcName": "360 ONE Mutual Fund",
+      "latestDisclosureDate": null,
+      "lastCheckedAt": "2026-11-27T21:32:09.771Z",
+      "status": "manual_upload_needed",
+      "schemeCount": 45,
+      "sourceUrl": "",
+      "notes": "Direct AMC feed unavailable; manual disclosure XLSX upload supported."
+    },
+    "alphagrep": {
+      "amcId": "alphagrep",
+      "amcName": "AlphaGrep Mutual Fund",
+      "latestDisclosureDate": null,
+      "lastCheckedAt": "2026-11-27T21:32:09.771Z",
+      "status": "manual_upload_needed",
+      "schemeCount": 12,
+      "sourceUrl": "",
+      "notes": "Direct AMC feed unavailable; manual disclosure XLSX upload supported."
+    },
+    "helios": {
+      "amcId": "helios",
+      "amcName": "Helios Mutual Fund",
+      "latestDisclosureDate": null,
+      "lastCheckedAt": "2026-11-27T21:32:09.771Z",
+      "status": "manual_upload_needed",
+      "schemeCount": 34,
+      "sourceUrl": "",
+      "notes": "Direct AMC feed unavailable; manual disclosure XLSX upload supported."
+    },
+    "jio-blackrock": {
+      "amcId": "jio-blackrock",
+      "amcName": "Jio BlackRock Mutual Fund",
+      "latestDisclosureDate": null,
+      "lastCheckedAt": "2026-11-27T21:32:09.771Z",
+      "status": "manual_upload_needed",
+      "schemeCount": 35,
+      "sourceUrl": "",
+      "notes": "Direct AMC feed unavailable; manual disclosure XLSX upload supported."
+    },
+    "choice": {
+      "amcId": "choice",
+      "amcName": "Choice Mutual Fund",
+      "latestDisclosureDate": null,
+      "lastCheckedAt": "2026-11-27T21:32:09.771Z",
+      "status": "manual_upload_needed",
+      "schemeCount": 12,
+      "sourceUrl": "",
+      "notes": "Direct AMC feed unavailable; manual disclosure XLSX upload supported."
+    },
+    "carnelian": {
+      "amcId": "carnelian",
+      "amcName": "Carnelian Mutual Fund",
+      "latestDisclosureDate": null,
+      "lastCheckedAt": "2026-11-27T21:32:09.771Z",
+      "status": "manual_upload_needed",
+      "schemeCount": 9,
+      "sourceUrl": "",
+      "notes": "Direct AMC feed unavailable; manual disclosure XLSX upload supported."
+    },
+    "zerodha-case": {
+      "amcId": "zerodha-case",
+      "amcName": "Zerodha CASE Mutual Fund",
+      "latestDisclosureDate": null,
+      "lastCheckedAt": "2026-11-27T21:32:09.771Z",
+      "status": "manual_upload_needed",
+      "schemeCount": 25,
+      "sourceUrl": "",
+      "notes": "Direct AMC feed unavailable; manual disclosure XLSX upload supported."
+    },
+    "angel-one": {
+      "amcId": "angel-one",
+      "amcName": "Angel One Mutual Fund",
+      "latestDisclosureDate": null,
+      "lastCheckedAt": "2026-11-27T21:32:09.771Z",
+      "status": "manual_upload_needed",
+      "schemeCount": 16,
+      "sourceUrl": "",
+      "notes": "Direct AMC feed unavailable; manual disclosure XLSX upload supported."
+    },
+    "il-fs-idf": {
+      "amcId": "il-fs-idf",
+      "amcName": "IL&FS Mutual Fund (IDF)",
+      "latestDisclosureDate": null,
+      "lastCheckedAt": "2026-11-27T21:32:09.771Z",
+      "status": "manual_upload_needed",
+      "schemeCount": 12,
+      "sourceUrl": "",
+      "notes": "Direct AMC feed unavailable; manual disclosure XLSX upload supported."
+    },
+    "ask": {
+      "amcId": "ask",
+      "amcName": "ASK MUTUAL FUND",
+      "latestDisclosureDate": null,
+      "lastCheckedAt": "2026-11-27T21:32:09.771Z",
+      "status": "manual_upload_needed",
+      "schemeCount": 8,
+      "sourceUrl": "",
+      "notes": "Direct AMC feed unavailable; manual disclosure XLSX upload supported."
+    },
+    "lakshya": {
+      "amcId": "lakshya",
+      "amcName": "Lakshya Mutual Fund",
+      "latestDisclosureDate": null,
+      "lastCheckedAt": "2026-11-27T21:32:09.771Z",
+      "status": "manual_upload_needed",
+      "schemeCount": 2,
+      "sourceUrl": "",
+      "notes": "Direct AMC feed unavailable; manual disclosure XLSX upload supported."
+    },
+    "monarch": {
+      "amcId": "monarch",
+      "amcName": "Monarch Mutual Fund",
+      "latestDisclosureDate": null,
+      "lastCheckedAt": "2026-11-27T21:32:09.771Z",
+      "status": "manual_upload_needed",
+      "schemeCount": 4,
+      "sourceUrl": "",
+      "notes": "Direct AMC feed unavailable; manual disclosure XLSX upload supported."
+    }
+  },
+  "schemeIndex": {
+    "118778": {
+      "schemeCode": 118778,
+      "schemeName": "Nippon India Small Cap Fund - Direct Plan - Growth",
+      "amcId": "nippon-india",
+      "amcName": "Nippon India Mutual Fund",
+      "isinGrowth": "INF204K01K15",
+      "disclosureDate": "2026-10-31",
+      "equityPct": 95,
+      "holdingCount": 23,
+      "verified": true
+    },
+    "118834": {
+      "schemeCode": 118834,
+      "schemeName": "Mirae Asset Large Cap Fund - Direct Plan - Growth",
+      "amcId": "mirae-asset",
+      "amcName": "Mirae Asset Mutual Fund",
+      "isinGrowth": "INF769K01AX2",
+      "disclosureDate": "2026-10-31",
+      "equityPct": 97,
+      "holdingCount": 19,
+      "verified": true
+    },
+    "118989": {
+      "schemeCode": 118989,
+      "schemeName": "HDFC Flexi Cap Fund - Direct Plan - Growth",
+      "amcId": "hdfc",
+      "amcName": "HDFC Mutual Fund",
+      "isinGrowth": "INF179K01BB8",
+      "disclosureDate": "2026-10-31",
+      "equityPct": 92,
+      "holdingCount": 15,
+      "verified": true
+    },
+    "119242": {
+      "schemeCode": 119242,
+      "schemeName": "DSP Midcap Fund - Direct Plan - Growth",
+      "amcId": "dsp",
+      "amcName": "DSP Mutual Fund",
+      "isinGrowth": "INF740K01PI8",
+      "disclosureDate": "2026-10-31",
+      "equityPct": 95,
+      "holdingCount": 23,
+      "verified": true
+    },
+    "119551": {
+      "schemeCode": 119551,
+      "schemeName": "SBI Bluechip Fund - Direct Plan - Growth",
+      "amcId": "sbi",
+      "amcName": "SBI Mutual Fund",
+      "isinGrowth": "INF200K01QX4",
+      "disclosureDate": "2026-10-31",
+      "equityPct": 95,
+      "holdingCount": 22,
+      "verified": true
+    },
+    "120164": {
+      "schemeCode": 120164,
+      "schemeName": "Kotak Emerging Equity Fund - Direct Plan - Growth",
+      "amcId": "kotak-mahindra",
+      "amcName": "Kotak Mahindra Mutual Fund",
+      "isinGrowth": "INF174K01LS2",
+      "disclosureDate": "2026-10-31",
+      "equityPct": 95,
+      "holdingCount": 22,
+      "verified": true
+    },
+    "120503": {
+      "schemeCode": 120503,
+      "schemeName": "Axis ELSS Tax Saver Fund - Direct Plan - Growth",
+      "amcId": "axis",
+      "amcName": "Axis Mutual Fund",
+      "isinGrowth": "INF846K01DP8",
+      "disclosureDate": "2026-10-31",
+      "equityPct": 95.5,
+      "holdingCount": 20,
+      "verified": true
+    },
+    "120586": {
+      "schemeCode": 120586,
+      "schemeName": "ICICI Prudential Bluechip Fund - Direct Plan - Growth",
+      "amcId": "icici-prudential",
+      "amcName": "ICICI Prudential Mutual Fund",
+      "isinGrowth": "INF109K01Z48",
+      "disclosureDate": "2026-10-31",
+      "equityPct": 95,
+      "holdingCount": 19,
+      "verified": true
+    },
+    "120716": {
+      "schemeCode": 120716,
+      "schemeName": "UTI Nifty 50 Index Fund - Direct Plan - Growth",
+      "amcId": "uti",
+      "amcName": "UTI Mutual Fund",
+      "isinGrowth": "INF789F01XA0",
+      "disclosureDate": "2026-10-31",
+      "equityPct": 99,
+      "holdingCount": 30,
+      "verified": true
+    },
+    "122639": {
+      "schemeCode": 122639,
+      "schemeName": "Parag Parikh Flexi Cap Fund - Direct Plan - Growth",
+      "amcId": "ppfas",
+      "amcName": "PPFAS Mutual Fund",
+      "isinGrowth": "INF879O01027",
+      "disclosureDate": "2026-10-31",
+      "equityPct": 84.5,
+      "holdingCount": 19,
+      "verified": true
+    }
+  }
+}

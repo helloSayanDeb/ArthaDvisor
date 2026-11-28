@@ -1,0 +1,183 @@
+{
+  "amcId": "sbi",
+  "amcName": "SBI Mutual Fund",
+  "disclosureDate": "2026-10-31",
+  "lastCheckedAt": "2026-11-27T21:32:09.771Z",
+  "schemes": [
+    {
+      "schemeCode": 119551,
+      "isinGrowth": "INF200K01QX4",
+      "schemeName": "SBI Bluechip Fund - Direct Plan - Growth",
+      "amcId": "sbi",
+      "amcName": "SBI Mutual Fund",
+      "category": "Equity Scheme - Large Cap Fund",
+      "disclosureDate": "2026-10-31",
+      "sourceLabel": "Bundled SEBI Monthly Disclosure Baseline (SBI Mutual Fund)",
+      "lastCheckedAt": "2026-11-27T18:35:00.000Z",
+      "verification": {
+        "passed": true,
+        "score": 98,
+        "totalEquityPct": 95,
+        "totalWeightPct": 100,
+        "validIsinRatio": 1,
+        "warnings": []
+      },
+      "holdings": [
+        {
+          "isin": "INE040A01034",
+          "instrumentName": "HDFC Bank Ltd.",
+          "sector": "Financial Services",
+          "marketCap": "Large Cap",
+          "weightPct": 9.2
+        },
+        {
+          "isin": "INE090A01021",
+          "instrumentName": "ICICI Bank Ltd.",
+          "sector": "Financial Services",
+          "marketCap": "Large Cap",
+          "weightPct": 8.1
+        },
+        {
+          "isin": "INE018A01030",
+          "instrumentName": "Larsen & Toubro Ltd.",
+          "sector": "Construction",
+          "marketCap": "Large Cap",
+          "weightPct": 6.4
+        },
+        {
+          "isin": "INE002A01018",
+          "instrumentName": "Reliance Industries Ltd.",
+          "sector": "Oil Gas & Consumable Fuels",
+          "marketCap": "Large Cap",
+          "weightPct": 6.2
+        },
+        {
+          "isin": "INE009A01021",
+          "instrumentName": "Infosys Ltd.",
+          "sector": "Information Technology",
+          "marketCap": "Large Cap",
+          "weightPct": 5.5
+        },
+        {
+          "isin": "INE154A01025",
+          "instrumentName": "ITC Ltd.",
+          "sector": "Fast Moving Consumer Goods",
+          "marketCap": "Large Cap",
+          "weightPct": 4.8
+        },
+        {
+          "isin": "INE062A01020",
+          "instrumentName": "State Bank of India",
+          "sector": "Financial Services",
+          "marketCap": "Large Cap",
+          "weightPct": 4.7
+        },
+        {
+          "isin": "INE397D01024",
+          "instrumentName": "Bharti Airtel Ltd.",
+          "sector": "Telecommunication",
+          "marketCap": "Large Cap",
+          "weightPct": 4.5
+        },
+        {
+          "isin": "INE733E01010",
+          "instrumentName": "NTPC Ltd.",
+          "sector": "Power",
+          "marketCap": "Large Cap",
+          "weightPct": 4.2
+        },
+        {
+          "isin": "INE296A01024",
+          "instrumentName": "Bajaj Finance Ltd.",
+          "sector": "Financial Services",
+          "marketCap": "Large Cap",
+          "weightPct": 4.1
+        },
+        {
+          "isin": "INE481G01011",
+          "instrumentName": "UltraTech Cement Ltd.",
+          "sector": "Construction Materials",
+          "marketCap": "Large Cap",
+          "weightPct": 4.1
+        },
+        {
+          "isin": "INE238A01034",
+          "instrumentName": "Axis Bank Ltd.",
+          "sector": "Financial Services",
+          "marketCap": "Large Cap",
+          "weightPct": 4
+        },
+        {
+          "isin": "INE044A01036",
+          "instrumentName": "Sun Pharmaceutical Industries Ltd.",
+          "sector": "Healthcare",
+          "marketCap": "Large Cap",
+          "weightPct": 3.9
+        },
+        {
+          "isin": "INE467B01029",
+          "instrumentName": "Tata Consultancy Services Ltd.",
+          "sector": "Information Technology",
+          "marketCap": "Large Cap",
+          "weightPct": 3.9
+        },
+        {
+          "isin": "INE860A01027",
+          "instrumentName": "HCL Technologies Ltd.",
+          "sector": "Information Technology",
+          "marketCap": "Large Cap",
+          "weightPct": 3.6
+        },
+        {
+          "isin": "INE585B01010",
+          "instrumentName": "Maruti Suzuki India Ltd.",
+          "sector": "Automobile and Auto Components",
+          "marketCap": "Large Cap",
+          "weightPct": 3.5
+        },
+        {
+          "isin": "INE192A01025",
+          "instrumentName": "Tata Consumer Products Ltd.",
+          "sector": "Fast Moving Consumer Goods",
+          "marketCap": "Mid Cap",
+          "weightPct": 3.4
+        },
+        {
+          "isin": "INE101A01026",
+          "instrumentName": "Mahindra & Mahindra Ltd.",
+          "sector": "Automobile and Auto Components",
+          "marketCap": "Large Cap",
+          "weightPct": 3.3
+        },
+        {
+          "isin": "INE237A01036",
+          "instrumentName": "Kotak Mahindra Bank Ltd.",
+          "sector": "Financial Services",
+          "marketCap": "Large Cap",
+          "weightPct": 3
+        },
+        {
+          "isin": "INE030A01027",
+          "instrumentName": "Hindustan Unilever Ltd.",
+          "sector": "Fast Moving Consumer Goods",
+          "marketCap": "Large Cap",
+          "weightPct": 2.4
+        },
+        {
+          "isin": "INE059A01026",
+          "instrumentName": "Cipla Ltd.",
+          "sector": "Healthcare",
+          "marketCap": "Large Cap",
+          "weightPct": 2.2
+        },
+        {
+          "isin": "TREPS0000001",
+          "instrumentName": "TREPS / Cash & Cash Equivalents",
+          "sector": "Cash & Equivalents",
+          "marketCap": "Cash / TREPS",
+          "weightPct": 5
+        }
+      ]
+    }
+  ]
+}

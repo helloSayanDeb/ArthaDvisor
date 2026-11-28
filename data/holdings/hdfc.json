@@ -1,0 +1,134 @@
+{
+  "amcId": "hdfc",
+  "amcName": "HDFC Mutual Fund",
+  "disclosureDate": "2026-10-31",
+  "lastCheckedAt": "2026-11-27T21:32:09.771Z",
+  "schemes": [
+    {
+      "schemeCode": 118989,
+      "isinGrowth": "INF179K01BB8",
+      "schemeName": "HDFC Flexi Cap Fund - Direct Plan - Growth",
+      "amcId": "hdfc",
+      "amcName": "HDFC Mutual Fund",
+      "category": "Equity Scheme - Flexi Cap Fund",
+      "disclosureDate": "2026-10-31",
+      "sourceLabel": "Bundled SEBI Monthly Disclosure Baseline (HDFC Mutual Fund)",
+      "lastCheckedAt": "2026-11-27T18:35:00.000Z",
+      "verification": {
+        "passed": true,
+        "score": 98,
+        "totalEquityPct": 92,
+        "totalWeightPct": 100,
+        "validIsinRatio": 1,
+        "warnings": []
+      },
+      "holdings": [
+        {
+          "isin": "INE040A01034",
+          "instrumentName": "HDFC Bank Ltd.",
+          "sector": "Financial Services",
+          "marketCap": "Large Cap",
+          "weightPct": 9.6
+        },
+        {
+          "isin": "INE090A01021",
+          "instrumentName": "ICICI Bank Ltd.",
+          "sector": "Financial Services",
+          "marketCap": "Large Cap",
+          "weightPct": 9.1
+        },
+        {
+          "isin": "INE238A01034",
+          "instrumentName": "Axis Bank Ltd.",
+          "sector": "Financial Services",
+          "marketCap": "Large Cap",
+          "weightPct": 8.2
+        },
+        {
+          "isin": "INE062A01020",
+          "instrumentName": "State Bank of India",
+          "sector": "Financial Services",
+          "marketCap": "Large Cap",
+          "weightPct": 7.4
+        },
+        {
+          "isin": "INE397D01024",
+          "instrumentName": "Bharti Airtel Ltd.",
+          "sector": "Telecommunication",
+          "marketCap": "Large Cap",
+          "weightPct": 6.5
+        },
+        {
+          "isin": "INE009A01021",
+          "instrumentName": "Infosys Ltd.",
+          "sector": "Information Technology",
+          "marketCap": "Large Cap",
+          "weightPct": 5.8
+        },
+        {
+          "isin": "INE860A01027",
+          "instrumentName": "HCL Technologies Ltd.",
+          "sector": "Information Technology",
+          "marketCap": "Large Cap",
+          "weightPct": 5.2
+        },
+        {
+          "isin": "INE018A01030",
+          "instrumentName": "Larsen & Toubro Ltd.",
+          "sector": "Construction",
+          "marketCap": "Large Cap",
+          "weightPct": 5.1
+        },
+        {
+          "isin": "INE002A01018",
+          "instrumentName": "Reliance Industries Ltd.",
+          "sector": "Oil Gas & Consumable Fuels",
+          "marketCap": "Large Cap",
+          "weightPct": 4.9
+        },
+        {
+          "isin": "INE585B01010",
+          "instrumentName": "Maruti Suzuki India Ltd.",
+          "sector": "Automobile and Auto Components",
+          "marketCap": "Large Cap",
+          "weightPct": 4.6
+        },
+        {
+          "isin": "INE081A01020",
+          "instrumentName": "Tata Steel Ltd.",
+          "sector": "Metals & Mining",
+          "marketCap": "Large Cap",
+          "weightPct": 4.1
+        },
+        {
+          "isin": "INE296A01024",
+          "instrumentName": "Bajaj Finance Ltd.",
+          "sector": "Financial Services",
+          "marketCap": "Large Cap",
+          "weightPct": 4
+        },
+        {
+          "isin": "INE192A01025",
+          "instrumentName": "Tata Consumer Products Ltd.",
+          "sector": "Fast Moving Consumer Goods",
+          "marketCap": "Mid Cap",
+          "weightPct": 9.5
+        },
+        {
+          "isin": "INE326A01037",
+          "instrumentName": "Lupin Ltd.",
+          "sector": "Healthcare",
+          "marketCap": "Mid Cap",
+          "weightPct": 8
+        },
+        {
+          "isin": "TREPS0000001",
+          "instrumentName": "TREPS / Net Current Assets",
+          "sector": "Cash & Equivalents",
+          "marketCap": "Cash / TREPS",
+          "weightPct": 8
+        }
+      ]
+    }
+  ]
+}

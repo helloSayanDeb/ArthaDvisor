@@ -1,0 +1,190 @@
+{
+  "amcId": "dsp",
+  "amcName": "DSP Mutual Fund",
+  "disclosureDate": "2026-10-31",
+  "lastCheckedAt": "2026-11-27T21:32:09.771Z",
+  "schemes": [
+    {
+      "schemeCode": 119242,
+      "isinGrowth": "INF740K01PI8",
+      "schemeName": "DSP Midcap Fund - Direct Plan - Growth",
+      "amcId": "dsp",
+      "amcName": "DSP Mutual Fund",
+      "category": "Equity Scheme - Mid Cap Fund",
+      "disclosureDate": "2026-10-31",
+      "sourceLabel": "Bundled SEBI Monthly Disclosure Baseline (DSP Mutual Fund)",
+      "lastCheckedAt": "2026-11-27T18:35:00.000Z",
+      "verification": {
+        "passed": true,
+        "score": 98,
+        "totalEquityPct": 95,
+        "totalWeightPct": 100,
+        "validIsinRatio": 1,
+        "warnings": []
+      },
+      "holdings": [
+        {
+          "isin": "INE935N01020",
+          "instrumentName": "Dixon Technologies (India) Ltd.",
+          "sector": "Consumer Durables",
+          "marketCap": "Mid Cap",
+          "weightPct": 5.6
+        },
+        {
+          "isin": "INE326A01037",
+          "instrumentName": "Lupin Ltd.",
+          "sector": "Healthcare",
+          "marketCap": "Mid Cap",
+          "weightPct": 5.4
+        },
+        {
+          "isin": "INE192A01025",
+          "instrumentName": "Tata Consumer Products Ltd.",
+          "sector": "Fast Moving Consumer Goods",
+          "marketCap": "Mid Cap",
+          "weightPct": 5.2
+        },
+        {
+          "isin": "INE361B01024",
+          "instrumentName": "Divi's Laboratories Ltd.",
+          "sector": "Healthcare",
+          "marketCap": "Mid Cap",
+          "weightPct": 5.1
+        },
+        {
+          "isin": "INE04I401011",
+          "instrumentName": "KPIT Technologies Ltd.",
+          "sector": "Information Technology",
+          "marketCap": "Small Cap",
+          "weightPct": 4.9
+        },
+        {
+          "isin": "INE540L01014",
+          "instrumentName": "Alkem Laboratories Ltd.",
+          "sector": "Healthcare",
+          "marketCap": "Mid Cap",
+          "weightPct": 4.8
+        },
+        {
+          "isin": "INE406A01037",
+          "instrumentName": "Aurobindo Pharma Ltd.",
+          "sector": "Healthcare",
+          "marketCap": "Mid Cap",
+          "weightPct": 4.7
+        },
+        {
+          "isin": "INE226A01021",
+          "instrumentName": "Voltas Ltd.",
+          "sector": "Consumer Durables",
+          "marketCap": "Mid Cap",
+          "weightPct": 4.6
+        },
+        {
+          "isin": "INE208A01029",
+          "instrumentName": "Ashok Leyland Ltd.",
+          "sector": "Automobile and Auto Components",
+          "marketCap": "Mid Cap",
+          "weightPct": 4.5
+        },
+        {
+          "isin": "INE171A01029",
+          "instrumentName": "The Federal Bank Ltd.",
+          "sector": "Financial Services",
+          "marketCap": "Mid Cap",
+          "weightPct": 4.4
+        },
+        {
+          "isin": "INE465A01025",
+          "instrumentName": "Bharat Forge Ltd.",
+          "sector": "Automobile and Auto Components",
+          "marketCap": "Mid Cap",
+          "weightPct": 4.3
+        },
+        {
+          "isin": "INE787D01026",
+          "instrumentName": "Balkrishna Industries Ltd.",
+          "sector": "Automobile and Auto Components",
+          "marketCap": "Mid Cap",
+          "weightPct": 4.2
+        },
+        {
+          "isin": "INE262H01021",
+          "instrumentName": "Persistent Systems Ltd.",
+          "sector": "Information Technology",
+          "marketCap": "Mid Cap",
+          "weightPct": 4.2
+        },
+        {
+          "isin": "INE591G01025",
+          "instrumentName": "Coforge Ltd.",
+          "sector": "Information Technology",
+          "marketCap": "Mid Cap",
+          "weightPct": 4.1
+        },
+        {
+          "isin": "INE027H01010",
+          "instrumentName": "Max Healthcare Institute Ltd.",
+          "sector": "Healthcare",
+          "marketCap": "Mid Cap",
+          "weightPct": 4
+        },
+        {
+          "isin": "INE455K01017",
+          "instrumentName": "Polycab India Ltd.",
+          "sector": "Capital Goods",
+          "marketCap": "Mid Cap",
+          "weightPct": 4
+        },
+        {
+          "isin": "INE006I01046",
+          "instrumentName": "Astral Ltd.",
+          "sector": "Capital Goods",
+          "marketCap": "Mid Cap",
+          "weightPct": 3.8
+        },
+        {
+          "isin": "INE169A01031",
+          "instrumentName": "Coromandel International Ltd.",
+          "sector": "Chemicals",
+          "marketCap": "Mid Cap",
+          "weightPct": 3.7
+        },
+        {
+          "isin": "INE053A01029",
+          "instrumentName": "The Indian Hotels Company Ltd.",
+          "sector": "Consumer Services",
+          "marketCap": "Mid Cap",
+          "weightPct": 3.6
+        },
+        {
+          "isin": "INE298A01020",
+          "instrumentName": "Cummins India Ltd.",
+          "sector": "Capital Goods",
+          "marketCap": "Mid Cap",
+          "weightPct": 3.5
+        },
+        {
+          "isin": "INE195A01028",
+          "instrumentName": "Supreme Industries Ltd.",
+          "sector": "Capital Goods",
+          "marketCap": "Mid Cap",
+          "weightPct": 3.4
+        },
+        {
+          "isin": "INE356A01018",
+          "instrumentName": "Mphasis Ltd.",
+          "sector": "Information Technology",
+          "marketCap": "Mid Cap",
+          "weightPct": 3
+        },
+        {
+          "isin": "TREPS0000001",
+          "instrumentName": "TREPS / Cash & Cash Equivalents",
+          "sector": "Cash & Equivalents",
+          "marketCap": "Cash / TREPS",
+          "weightPct": 5
+        }
+      ]
+    }
+  ]
+}
