@@ -1,10 +1,13 @@
 'use client';
 
-import { Suspense, useEffect, useState } from 'react';
+import { Suspense, useDeferredValue, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { BlueprintSelect } from '@/components/BlueprintSelect';
+import { SortableTh } from '@/components/SortableTh';
 import { SuspenseLoader } from '@/components/SuspenseLoader';
 import { CsvExportButton, PrintDossierButton } from '@/features/reports';
+import { useSortableTable } from '@/hooks/useSortableTable';
+import { useTableKeyboardNav } from '@/hooks/useTableKeyboardNav';
 
 type DividendView = 'history' | 'explorer' | 'compare';
 
@@ -56,6 +59,7 @@ function DividendsInner() {
 
   // Explorer: Live IDCW schemes
   const [idcwQ, setIdcwQ] = useState('');
+  const deferredIdcwQ = useDeferredValue(idcwQ);
   const [idcwAmc, setIdcwAmc] = useState('all');
   const [idcwRows, setIdcwRows] = useState<IdcwNavRow[]>([]);
   const [loadingExplorer, setLoadingExplorer] = useState(false);
@@ -164,12 +168,40 @@ function DividendsInner() {
     }
   }
 
+  const filteredIdcwRows = useMemo(() => {
+    const q = deferredIdcwQ.trim().toLowerCase();
+    if (!q) return idcwRows;
+    return idcwRows.filter(
+      (r) =>
+        r.schemeName.toLowerCase().includes(q) ||
+        r.amcName.toLowerCase().includes(q) ||
+        r.category.toLowerCase().includes(q) ||
+        String(r.schemeCode).includes(q),
+    );
+  }, [idcwRows, deferredIdcwQ]);
+
+  const idcwSortCols = useMemo(
+    () => [
+      { key: 'schemeCode', getValue: (r: IdcwNavRow) => r.schemeCode },
+      { key: 'schemeName', getValue: (r: IdcwNavRow) => r.schemeName },
+      { key: 'category', getValue: (r: IdcwNavRow) => r.category },
+      { key: 'latestNav', getValue: (r: IdcwNavRow) => r.latestNav },
+      { key: 'latestDate', getValue: (r: IdcwNavRow) => r.latestDate },
+    ],
+    [],
+  );
+
+  const { sortedRows: sortedIdcwRows, sort: idcwSort, toggleSort: toggleIdcwSort } =
+    useSortableTable(filteredIdcwRows, idcwSortCols);
+
+  const idcwKbNav = useTableKeyboardNav(sortedIdcwRows.length);
+
   return (
     <div className="p-5 sm:p-8 max-w-6xl mx-auto">
       <div className="flex flex-wrap items-end justify-between gap-4 mb-6">
         <div>
-          <p className="ad-eyebrow mb-1.5">(05.4) // AMFI IDCW &amp; DIVIDEND DESK</p>
-          <h1 className="ad-display text-2xl sm:text-3xl">Mutual Fund Dividends (IDCW)</h1>
+          <p className="artha-eyebrow mb-1.5">(05.4) // AMFI IDCW &amp; DIVIDEND DESK</p>
+          <h1 className="artha-display text-2xl sm:text-3xl">Mutual Fund Dividends (IDCW)</h1>
         </div>
         <PrintDossierButton />
       </div>
@@ -186,7 +218,7 @@ function DividendsInner() {
             role="tab"
             aria-selected={view === t.id}
             onClick={() => setView(t.id as DividendView)}
-            className={`ad-chip text-xs ${view === t.id ? 'active' : ''}`}
+            className={`artha-chip text-xs ${view === t.id ? 'active' : ''}`}
           >
             {t.label}
           </button>
@@ -195,13 +227,13 @@ function DividendsInner() {
 
       {view === 'explorer' && (
         <div className="flex flex-col gap-5">
-          <div className="ad-sheet flex flex-wrap items-center gap-3">
+          <div className="artha-sheet flex flex-wrap items-center gap-3">
             <input
               type="text"
               value={idcwQ}
               onChange={(e) => setIdcwQ(e.target.value)}
               placeholder="Search IDCW / Dividend schemes…"
-              className="ad-input flex-1 min-w-[220px]"
+              className="artha-input flex-1 min-w-[220px]"
             />
             <BlueprintSelect
               ariaLabel="Filter IDCW AMC"
@@ -213,39 +245,42 @@ function DividendsInner() {
                 ...mfs.map((m) => ({ value: m.mfName, label: m.mfName })),
               ]}
             />
-            <button type="button" onClick={fetchIdcwExplorer} className="ad-btn">
+            <button type="button" onClick={fetchIdcwExplorer} className="artha-btn">
               Filter IDCW
             </button>
-            <CsvExportButton filename="arthadvisor-idcw-schemes.csv" rows={idcwRows.map((r) => ({ ...r }))} />
+            <span className="artha-mono text-xs text-[var(--ad-muted)]" role="status" aria-live="polite">
+              {sortedIdcwRows.length} scheme(s)
+            </span>
+            <CsvExportButton filename="arthadvisor-idcw-schemes.csv" rows={sortedIdcwRows.map((r) => ({ ...r }))} />
           </div>
 
-          <div className="ad-sheet overflow-x-auto">
+          <div className="artha-sheet overflow-x-auto">
             {loadingExplorer ? (
               <SuspenseLoader label="Loading live AMFI IDCW schemes…" />
             ) : (
               <table className="w-full text-xs">
                 <thead>
                   <tr className="border-b border-[var(--ad-rule)]">
-                    <th className="text-left py-2 pr-3 ad-eyebrow">Code</th>
-                    <th className="text-left py-2 pr-3 ad-eyebrow">IDCW Scheme</th>
-                    <th className="text-left py-2 pr-3 ad-eyebrow">Category</th>
-                    <th className="text-right py-2 pr-3 ad-eyebrow">Latest IDCW NAV</th>
-                    <th className="text-right py-2 ad-eyebrow">Date</th>
+                    <SortableTh label="Code" columnKey="schemeCode" sort={idcwSort} onSort={toggleIdcwSort} className="pr-3" />
+                    <SortableTh label="IDCW Scheme" columnKey="schemeName" sort={idcwSort} onSort={toggleIdcwSort} className="pr-3" />
+                    <SortableTh label="Category" columnKey="category" sort={idcwSort} onSort={toggleIdcwSort} className="pr-3" />
+                    <SortableTh label="Latest IDCW NAV" columnKey="latestNav" sort={idcwSort} onSort={toggleIdcwSort} align="right" className="pr-3" />
+                    <SortableTh label="Date" columnKey="latestDate" sort={idcwSort} onSort={toggleIdcwSort} align="right" />
                   </tr>
                 </thead>
-                <tbody>
-                  {idcwRows.map((r) => (
-                    <tr key={r.schemeCode} className="border-b border-[var(--ad-rule)]/50">
-                      <td className="py-2 pr-3 ad-mono text-[var(--ad-muted)]">#{r.schemeCode}</td>
+                <tbody {...idcwKbNav.tbodyProps}>
+                  {sortedIdcwRows.map((r, idx) => (
+                    <tr key={r.schemeCode} {...idcwKbNav.getRowProps(idx)}>
+                      <td className="py-2 pr-3 artha-mono text-[var(--ad-muted)]">#{r.schemeCode}</td>
                       <td className="py-2 pr-3">
                         <p className="font-medium">{r.schemeName}</p>
-                        <p className="ad-mono text-[10px] text-[var(--ad-muted)]">{r.amcName}</p>
+                        <p className="artha-mono text-[10px] text-[var(--ad-muted)]">{r.amcName}</p>
                       </td>
                       <td className="py-2 pr-3 text-[var(--ad-graphite)]">{r.category}</td>
-                      <td className="py-2 pr-3 text-right ad-num font-semibold text-[var(--ad-blue)]">
+                      <td className="py-2 pr-3 text-right artha-num font-semibold text-[var(--ad-blue)]">
                         ₹{r.latestNav.toFixed(4)}
                       </td>
-                      <td className="py-2 text-right ad-mono text-[var(--ad-muted)]">{r.latestDate}</td>
+                      <td className="py-2 text-right artha-mono text-[var(--ad-muted)]">{r.latestDate}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -257,9 +292,9 @@ function DividendsInner() {
 
       {(view === 'history' || view === 'compare') && (
         <div className="flex flex-col gap-5">
-          <div className="ad-sheet grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="artha-sheet grid grid-cols-1 md:grid-cols-3 gap-4">
             <div className="flex flex-col gap-1.5">
-              <span className="ad-eyebrow">Mutual Fund AMC (Scheme A)</span>
+              <span className="artha-eyebrow">Mutual Fund AMC (Scheme A)</span>
               <BlueprintSelect
                 ariaLabel="Mutual Fund AMC Scheme A"
                 value={mfId}
@@ -268,7 +303,7 @@ function DividendsInner() {
               />
             </div>
             <div className="flex flex-col gap-1.5">
-              <span className="ad-eyebrow">Scheme A</span>
+              <span className="artha-eyebrow">Scheme A</span>
               <BlueprintSelect
                 ariaLabel="Scheme A"
                 value={sdId}
@@ -280,7 +315,7 @@ function DividendsInner() {
               />
             </div>
             <div className="flex flex-col gap-1.5">
-              <span className="ad-eyebrow">Dividend Year</span>
+              <span className="artha-eyebrow">Dividend Year</span>
               <BlueprintSelect
                 ariaLabel="Dividend Year"
                 value={year}
@@ -292,7 +327,7 @@ function DividendsInner() {
             {view === 'compare' && (
               <>
                 <div className="flex flex-col gap-1.5">
-                  <span className="ad-eyebrow">Mutual Fund AMC (Scheme B)</span>
+                  <span className="artha-eyebrow">Mutual Fund AMC (Scheme B)</span>
                   <BlueprintSelect
                     ariaLabel="Mutual Fund AMC Scheme B"
                     value={cmpMfB}
@@ -301,7 +336,7 @@ function DividendsInner() {
                   />
                 </div>
                 <div className="flex flex-col gap-1.5 md:col-span-2">
-                  <span className="ad-eyebrow">Scheme B</span>
+                  <span className="artha-eyebrow">Scheme B</span>
                   <BlueprintSelect
                     ariaLabel="Scheme B"
                     value={cmpSdB}
@@ -316,7 +351,7 @@ function DividendsInner() {
             )}
 
             <div className="md:col-span-3 flex items-center gap-3">
-              <button type="button" onClick={fetchDividendHistory} disabled={loadingHist} className="ad-btn">
+              <button type="button" onClick={fetchDividendHistory} disabled={loadingHist} className="artha-btn">
                 {loadingHist ? 'Fetching AMFI Dividends…' : 'Load Official Dividend History'}
               </button>
               {records.length > 0 && (
@@ -326,14 +361,14 @@ function DividendsInner() {
             {histError && <p className="text-xs text-[var(--ad-critical)] md:col-span-3">{histError}</p>}
           </div>
 
-          <div className="ad-sheet overflow-x-auto">
-            <p className="ad-eyebrow mb-3">AMFI CORPORATE DIVIDEND / IDCW RECORDS ({records.length})</p>
+          <div className="artha-sheet overflow-x-auto">
+            <p className="artha-eyebrow mb-3">AMFI CORPORATE DIVIDEND / IDCW RECORDS ({records.length})</p>
             {records.length > 0 ? (
               <table className="w-full text-xs">
                 <thead>
                   <tr className="border-b border-[var(--ad-rule)]">
                     {Object.keys(records[0]).map((col) => (
-                      <th key={col} className="text-left py-2 pr-3 ad-eyebrow">
+                      <th key={col} className="text-left py-2 pr-3 artha-eyebrow">
                         {col}
                       </th>
                     ))}
@@ -343,7 +378,7 @@ function DividendsInner() {
                   {records.map((rec, i) => (
                     <tr key={i} className="border-b border-[var(--ad-rule)]/50">
                       {Object.keys(records[0]).map((col) => (
-                        <td key={col} className="py-2 pr-3 ad-num">
+                        <td key={col} className="py-2 pr-3 artha-num">
                           {String(rec[col] ?? '—')}
                         </td>
                       ))}
@@ -359,14 +394,14 @@ function DividendsInner() {
           </div>
 
           {view === 'compare' && (
-            <div className="ad-sheet overflow-x-auto">
-              <p className="ad-eyebrow mb-3">SCHEME B DIVIDEND RECORDS ({cmpRecordsB.length})</p>
+            <div className="artha-sheet overflow-x-auto">
+              <p className="artha-eyebrow mb-3">SCHEME B DIVIDEND RECORDS ({cmpRecordsB.length})</p>
               {cmpRecordsB.length > 0 ? (
                 <table className="w-full text-xs">
                   <thead>
                     <tr className="border-b border-[var(--ad-rule)]">
                       {Object.keys(cmpRecordsB[0]).map((col) => (
-                        <th key={col} className="text-left py-2 pr-3 ad-eyebrow">
+                        <th key={col} className="text-left py-2 pr-3 artha-eyebrow">
                           {col}
                         </th>
                       ))}
@@ -376,7 +411,7 @@ function DividendsInner() {
                     {cmpRecordsB.map((rec, i) => (
                       <tr key={i} className="border-b border-[var(--ad-rule)]/50">
                         {Object.keys(cmpRecordsB[0]).map((col) => (
-                          <td key={col} className="py-2 pr-3 ad-num">
+                          <td key={col} className="py-2 pr-3 artha-num">
                             {String(rec[col] ?? '—')}
                           </td>
                         ))}

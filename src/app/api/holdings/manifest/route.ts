@@ -1,12 +1,16 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
+import { applyRateLimit } from '@/lib/rateLimit';
 import type { HoldingsManifest } from '@/types/holdings';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-export async function GET() {
+export async function GET(req: NextRequest) {
+  const limited = applyRateLimit(req, { bucket: 'holdings-manifest', limit: 180 });
+  if (limited) return limited;
+
   const filePath = path.join(process.cwd(), 'data', 'holdings', 'manifest.json');
   try {
     const raw = await fs.readFile(filePath, 'utf-8');

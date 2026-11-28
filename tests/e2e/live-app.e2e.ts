@@ -270,7 +270,7 @@ liveDescribe('Live Built Next.js App E2E Verification', () => {
       await page.clickSelector('#cmd-trigger');
       await new Promise((r) => setTimeout(r, 50));
       const openedByClick = await page.evaluate(() => {
-        const dialog = document.getElementById('ad-cmd-palette');
+        const dialog = document.getElementById('artha-cmd-palette');
         const input = dialog?.querySelector('input');
         const outlineStyle = input ? getComputedStyle(input).outlineStyle : null;
         return { open: dialog?.getAttribute('data-open'), outlineStyle };
@@ -281,7 +281,7 @@ liveDescribe('Live Built Next.js App E2E Verification', () => {
       await page.pressKey('Escape');
       await new Promise((r) => setTimeout(r, 80));
       const closedByEsc = await page.evaluate(() => ({
-        open: document.getElementById('ad-cmd-palette')?.getAttribute('data-open'),
+        open: document.getElementById('artha-cmd-palette')?.getAttribute('data-open'),
         activeId: document.activeElement?.id ?? '',
       }));
       expect(closedByEsc.open).toBe('false');
@@ -289,7 +289,7 @@ liveDescribe('Live Built Next.js App E2E Verification', () => {
 
       await page.pressKey('k', { meta: true });
       const openedByMeta = await page.evaluate(
-        () => document.getElementById('ad-cmd-palette')?.getAttribute('data-open'),
+        () => document.getElementById('artha-cmd-palette')?.getAttribute('data-open'),
       );
       expect(openedByMeta).toBe('true');
       await page.pressKey('Escape');

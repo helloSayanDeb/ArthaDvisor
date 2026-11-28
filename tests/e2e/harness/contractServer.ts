@@ -307,7 +307,7 @@ function renderContractHtml(routePath: string, meta: RouteMeta): string {
       color: var(--ad-ink);
       font-family: var(--ad-font-body);
     }
-    .ad-layout {
+    .artha-layout {
       max-width: 1120px;
       margin: 0 auto;
       padding: 16px;
@@ -315,38 +315,38 @@ function renderContractHtml(routePath: string, meta: RouteMeta): string {
       flex-direction: column;
       gap: 16px;
     }
-    .ad-nav {
+    .artha-nav {
       display: flex;
       flex-wrap: wrap;
       gap: 8px;
       align-items: center;
     }
-    .ad-sheet {
+    .artha-sheet {
       background: var(--ad-sheet);
       border: 1px solid var(--ad-rule);
       border-radius: 9px;
       padding: 20px;
     }
-    .ad-display {
+    .artha-display {
       font-family: var(--ad-font-display);
       font-weight: 400;
       letter-spacing: -0.03em;
       margin: 8px 0 12px;
       font-size: clamp(24px, 4vw, 36px);
     }
-    .ad-eyebrow {
+    .artha-eyebrow {
       font-family: var(--ad-font-mono);
       font-size: 11px;
       letter-spacing: 0.14em;
       color: var(--ad-muted);
       text-transform: uppercase;
     }
-    .ad-btn, .ad-btn-outline, .ad-chip, .ad-input {
+    .artha-btn, .artha-btn-outline, .artha-chip, .artha-input {
       min-height: 44px;
       min-width: 44px;
       font-family: var(--ad-font-body);
     }
-    .ad-btn {
+    .artha-btn {
       display: inline-flex;
       align-items: center;
       justify-content: center;
@@ -358,7 +358,7 @@ function renderContractHtml(routePath: string, meta: RouteMeta): string {
       cursor: pointer;
       transition: background-color var(--ad-dur-quick) var(--ad-ease);
     }
-    .ad-btn-outline {
+    .artha-btn-outline {
       display: inline-flex;
       align-items: center;
       justify-content: center;
@@ -369,7 +369,7 @@ function renderContractHtml(routePath: string, meta: RouteMeta): string {
       color: var(--ad-ink);
       text-decoration: none;
     }
-    .ad-chip {
+    .artha-chip {
       display: inline-flex;
       align-items: center;
       justify-content: center;
@@ -380,7 +380,7 @@ function renderContractHtml(routePath: string, meta: RouteMeta): string {
       color: var(--ad-graphite);
       cursor: pointer;
     }
-    .ad-input {
+    .artha-input {
       width: 100%;
       padding: 10px 14px;
       border-radius: 6px;
@@ -388,14 +388,14 @@ function renderContractHtml(routePath: string, meta: RouteMeta): string {
       background: var(--ad-paper);
       color: var(--ad-ink);
     }
-    .ad-controls {
+    .artha-controls {
       display: flex;
       flex-wrap: wrap;
       gap: 10px;
       margin-top: 16px;
       align-items: center;
     }
-    .ad-st {
+    .artha-st {
       fill: none;
       stroke: var(--ad-blue);
       stroke-width: 1.5;
@@ -406,7 +406,7 @@ function renderContractHtml(routePath: string, meta: RouteMeta): string {
     @keyframes adDrawStroke {
       to { stroke-dashoffset: 0; }
     }
-    #ad-cmd-palette {
+    #artha-cmd-palette {
       display: none;
       margin-top: 12px;
       padding: 12px;
@@ -414,11 +414,11 @@ function renderContractHtml(routePath: string, meta: RouteMeta): string {
       background: var(--ad-blue-soft);
       border-radius: 6px;
     }
-    #ad-cmd-palette[data-open="true"] {
+    #artha-cmd-palette[data-open="true"] {
       display: block;
     }
     @media (prefers-reduced-motion: reduce) {
-      .ad-st {
+      .artha-st {
         animation: none;
         stroke-dashoffset: 0;
       }
@@ -432,10 +432,10 @@ function renderContractHtml(routePath: string, meta: RouteMeta): string {
         background: #FFFFFF !important;
         background-image: none !important;
       }
-      .ad-no-print {
+      .artha-no-print {
         display: none !important;
       }
-      .ad-sheet {
+      .artha-sheet {
         box-shadow: none !important;
         border-color: #D4D4CE !important;
         break-inside: avoid;
@@ -444,35 +444,35 @@ function renderContractHtml(routePath: string, meta: RouteMeta): string {
   </style>
 </head>
 <body>
-  <div class="ad-layout">
-    <nav class="ad-nav ad-no-print" aria-label="Primary Navigation">
-      <a class="ad-btn-outline" href="/">Home</a>
-      <a class="ad-btn-outline" href="/calculators">Calculators</a>
-      <a class="ad-btn-outline" href="/quant">Quant Lab</a>
-      <a class="ad-btn-outline" href="/xray">Portfolio X-Ray</a>
-      <a class="ad-btn-outline" href="/simulator">Simulator</a>
-      <button type="button" class="ad-chip" id="cmd-trigger">Cmd+K Switcher</button>
+  <div class="artha-layout">
+    <nav class="artha-nav artha-no-print" aria-label="Primary Navigation">
+      <a class="artha-btn-outline" href="/">Home</a>
+      <a class="artha-btn-outline" href="/calculators">Calculators</a>
+      <a class="artha-btn-outline" href="/quant">Quant Lab</a>
+      <a class="artha-btn-outline" href="/xray">Portfolio X-Ray</a>
+      <a class="artha-btn-outline" href="/simulator">Simulator</a>
+      <button type="button" class="artha-chip" id="cmd-trigger">Cmd+K Switcher</button>
     </nav>
-    <main class="ad-sheet" data-route="${routePath}">
-      <div class="ad-eyebrow">${meta.eyebrow}</div>
-      <h1 class="ad-display">${meta.title}</h1>
+    <main class="artha-sheet" data-route="${routePath}">
+      <div class="artha-eyebrow">${meta.eyebrow}</div>
+      <h1 class="artha-display">${meta.title}</h1>
       ${meta.extraMarkup}
       <svg width="160" height="48" viewBox="0 0 160 48" aria-label="Blueprint chart preview">
-        <path class="ad-st" pathLength="1" d="M 8 40 L 56 26 L 104 30 L 152 8" />
+        <path class="artha-st" pathLength="1" d="M 8 40 L 56 26 L 104 30 L 152 8" />
       </svg>
-      <div class="ad-controls">
-        <input class="ad-input" id="contract-search-input" type="text" placeholder="Search Indian mutual funds..." aria-label="Search Indian mutual funds" />
-        <button type="button" class="ad-btn" id="contract-action-btn">Analyze Scheme</button>
+      <div class="artha-controls">
+        <input class="artha-input" id="contract-search-input" type="text" placeholder="Search Indian mutual funds..." aria-label="Search Indian mutual funds" />
+        <button type="button" class="artha-btn" id="contract-action-btn">Analyze Scheme</button>
       </div>
-      <div id="ad-cmd-palette" role="dialog" aria-label="Command Switcher" data-open="false">
-        <span class="ad-eyebrow">COMMAND SWITCHER</span>
+      <div id="artha-cmd-palette" role="dialog" aria-label="Command Switcher" data-open="false">
+        <span class="artha-eyebrow">COMMAND SWITCHER</span>
         <p id="cmd-last-shortcut">Ready</p>
       </div>
     </main>
   </div>
   <script>
     (function () {
-      var palette = document.getElementById('ad-cmd-palette');
+      var palette = document.getElementById('artha-cmd-palette');
       var status = document.getElementById('cmd-last-shortcut');
       var trigger = document.getElementById('cmd-trigger');
       function togglePalette(label) {

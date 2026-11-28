@@ -6,7 +6,7 @@
 }
 
 html {
-  color-scheme: dark;
+  color-scheme: var(--ad-color-scheme, dark);
   background-color: var(--ad-paper);
   color: var(--ad-ink);
   font-family: var(--ad-font-body);
@@ -26,20 +26,20 @@ body {
   overflow-x: clip;
 }
 
-.ad-dots {
+.artha-dots {
   background-color: var(--ad-paper);
   background-image: radial-gradient(var(--ad-dot) 1.15px, transparent 1.15px);
   background-size: var(--ad-grid) var(--ad-grid);
 }
 
-.ad-display {
+.artha-display {
   font-family: var(--ad-font-display);
   font-weight: 400;
   letter-spacing: -0.035em;
   line-height: 1.04;
 }
 
-.ad-eyebrow {
+.artha-eyebrow {
   font-family: var(--ad-font-mono);
   font-size: 11px;
   font-weight: 500;
@@ -48,17 +48,17 @@ body {
   color: var(--ad-muted);
 }
 
-.ad-mono {
+.artha-mono {
   font-family: var(--ad-font-mono);
   font-variant-numeric: tabular-nums;
 }
 
-.ad-num {
+.artha-num {
   font-variant-numeric: tabular-nums;
 }
 
 @layer components {
-  .ad-sheet {
+  .artha-sheet {
     background: var(--ad-sheet);
     border: var(--ad-hair) solid var(--ad-rule);
     border-radius: var(--ad-r-bar);
@@ -66,14 +66,14 @@ body {
     padding: 20px;
   }
 
-  .ad-tile {
+  .artha-tile {
     background: var(--ad-tile);
     border: var(--ad-hair) solid var(--ad-rule);
     border-radius: var(--ad-r-tile);
     padding: 20px;
   }
 
-  .ad-btn {
+  .artha-btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -95,22 +95,22 @@ body {
       transform 100ms ease-out;
   }
 
-  .ad-btn:hover:not(:disabled) {
+  .artha-btn:hover:not(:disabled) {
     background: var(--ad-blue-fill);
     color: #FFFFFF;
     box-shadow: var(--ad-shadow-btn-hover);
   }
 
-  .ad-btn:active:not(:disabled) {
+  .artha-btn:active:not(:disabled) {
     transform: scale(0.98);
   }
 
-  .ad-btn:disabled {
+  .artha-btn:disabled {
     opacity: 0.48;
     cursor: not-allowed;
   }
 
-  .ad-btn-outline {
+  .artha-btn-outline {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -132,17 +132,17 @@ body {
       transform 100ms ease-out;
   }
 
-  .ad-btn-outline:hover:not(:disabled) {
+  .artha-btn-outline:hover:not(:disabled) {
     border-color: var(--ad-blue);
     color: var(--ad-blue);
     background: var(--ad-blue-soft);
   }
 
-  .ad-btn-outline:active:not(:disabled) {
+  .artha-btn-outline:active:not(:disabled) {
     transform: scale(0.98);
   }
 
-  .ad-input {
+  .artha-input {
     width: 100%;
     min-height: 44px;
     padding: 10px 14px;
@@ -156,14 +156,14 @@ body {
       background-color var(--ad-dur-quick) var(--ad-ease);
   }
 
-  .ad-input:focus,
-  .ad-input:focus-visible {
+  .artha-input:focus,
+  .artha-input:focus-visible {
     outline: none;
     border-color: var(--ad-blue);
     background: var(--ad-sheet);
   }
 
-  .ad-pill {
+  .artha-pill {
     display: inline-flex;
     align-items: center;
     gap: 6px;
@@ -179,7 +179,7 @@ body {
     border: var(--ad-hair) solid var(--ad-blue-border);
   }
 
-  .ad-chip {
+  .artha-chip {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -198,19 +198,19 @@ body {
     transition: all var(--ad-dur-quick) var(--ad-ease);
   }
 
-  .ad-chip:hover:not(:disabled):not([aria-pressed="true"]):not(.active) {
+  .artha-chip:hover:not(:disabled):not([aria-pressed="true"]):not(.active) {
     border-color: var(--ad-blue);
     color: var(--ad-ink);
   }
 
-  .ad-chip[aria-pressed="true"],
-  .ad-chip.active {
+  .artha-chip[aria-pressed="true"],
+  .artha-chip.active {
     background: var(--ad-ink);
     color: var(--ad-on-ink);
     border-color: var(--ad-ink);
   }
 
-  .ad-circ {
+  .artha-circ {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -226,14 +226,14 @@ body {
     transition: all var(--ad-dur-quick) var(--ad-ease);
   }
 
-  .ad-circ:hover:not(:disabled) {
+  .artha-circ:hover:not(:disabled) {
     border-color: var(--ad-blue);
     color: var(--ad-blue);
     background: var(--ad-blue-soft);
   }
 }
 
-.ad-sr {
+.artha-sr {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -339,7 +339,7 @@ body {
   }
 
   /* Dark-adapted button variants inspired by Just the .btn.md */
-  .ad-btn-offset {
+  .artha-btn-offset {
     display: inline-flex;
     align-items: stretch;
     text-decoration: none;
@@ -357,14 +357,14 @@ body {
     cursor: pointer;
   }
 
-  .ad-btn-offset > span {
+  .artha-btn-offset > span {
     display: flex;
     align-items: center;
     gap: 8px;
     padding: 0.62em 0.95em;
   }
 
-  .ad-btn-offset .btn-v {
+  .artha-btn-offset .btn-v {
     background: var(--ad-ink);
     color: var(--ad-paper);
     font-family: var(--ad-font-mono);
@@ -376,14 +376,14 @@ body {
   }
 
   @media (hover: hover) {
-    .ad-btn-offset:hover:not(:disabled) {
+    .artha-btn-offset:hover:not(:disabled) {
       transform: translate(4px, 4px);
       box-shadow: 0 0 0 var(--ad-blue-fill);
       border-color: var(--ad-blue);
     }
   }
 
-  .ad-btn-offset:active:not(:disabled) {
+  .artha-btn-offset:active:not(:disabled) {
     transform: translate(4px, 4px);
     box-shadow: 0 0 0 var(--ad-blue-fill);
   }
@@ -420,7 +420,7 @@ body {
 
   @media (hover: hover) {
     .corner:hover:not(:disabled) {
-      color: var(--ad-on-ink);
+      color: var(--ad-on-accent, #FFFFFF);
       border-color: var(--ad-blue-fill);
     }
 
@@ -468,30 +468,30 @@ body {
   }
 
   /* Command palette input — no focus ring; the panel border serves as indicator */
-  #ad-cmd-palette input:focus-visible {
+  #artha-cmd-palette input:focus-visible {
     outline: none;
   }
 
   /* Horizontal table scroll wrapper for mobile viewports */
-  .ad-table-scroll {
+  .artha-table-scroll {
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
   }
 
   @media (max-width: 640px) {
-    .ad-table-scroll table {
+    .artha-table-scroll table {
       min-width: 540px;
     }
   }
 
   /* Command palette input — no focus ring; the panel border serves as indicator */
-  #ad-cmd-palette input:focus-visible {
+  #artha-cmd-palette input:focus-visible {
     outline: none;
   }
 
   ::selection {
     background: var(--ad-blue-fill);
-    color: var(--ad-ink);
+    color: var(--ad-on-accent, #FFFFFF);
   }
 
   /* Strip native number input spinners globally */
@@ -516,13 +516,17 @@ body {
     border-radius: var(--ad-r-bar);
     padding: 0.45rem 0.7rem;
     min-height: 38px;
-    color-scheme: dark;
+    color-scheme: var(--ad-color-scheme, dark);
   }
 
   input[type="date"]::-webkit-calendar-picker-indicator {
     filter: invert(0.85);
     cursor: pointer;
     opacity: 0.75;
+  }
+
+  html[data-theme="light"] input[type="date"]::-webkit-calendar-picker-indicator {
+    filter: none;
   }
 
   input[type="date"]::-webkit-calendar-picker-indicator:hover {
@@ -542,7 +546,7 @@ body {
 }
 
 /* Blueprint animated SVG strokes */
-.ad-st {
+.artha-st {
   fill: none;
   stroke-linecap: round;
   stroke-linejoin: round;
@@ -559,9 +563,10 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ad-st {
-    animation: none;
-    stroke-dashoffset: 0;
+  .artha-st {
+    animation: none !important;
+    animation-delay: 0ms !important;
+    stroke-dashoffset: 0 !important;
   }
 
   *,
@@ -572,25 +577,65 @@ body {
   }
 }
 
-.ad-print-only {
+/* Skip link for keyboard accessibility */
+.artha-skip-link {
+  position: fixed;
+  left: -9999px;
+  top: 8px;
+  z-index: 100;
+  padding: 10px 16px;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  border-radius: var(--ad-r-btn);
+  background: var(--ad-blue-fill);
+  color: #FFFFFF;
+  font-family: var(--ad-font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.artha-skip-link:focus {
+  left: 12px;
+}
+
+/* Result card value-change pulse animation */
+@keyframes adValueFlash {
+  0% {
+    box-shadow: 0 0 0 1px var(--ad-blue), 0 0 16px -4px color-mix(in srgb, var(--ad-blue) 45%, transparent);
+  }
+  100% {
+    box-shadow: 0 0 0 0 transparent;
+  }
+}
+
+.artha-value-flash {
+  animation: adValueFlash 520ms var(--ad-ease);
+}
+
+.artha-print-only {
   display: none;
 }
 
 /* Mobile-safe horizontally scrollable table wrapper */
-.ad-table-scroll {
+.artha-table-scroll {
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
 }
 
 @media (max-width: 640px) {
-  .ad-table-scroll table {
+  .artha-table-scroll table {
     min-width: 500px;
   }
 }
 
 @media print {
-  :root {
+  :root,
+  html[data-theme="dark"],
+  html[data-theme="light"] {
     color-scheme: light;
+    --ad-color-scheme: light;
     --ad-paper: #FFFFFF;
     --ad-sheet: #FFFFFF;
     --ad-tile: #F5F5F1;
@@ -598,6 +643,7 @@ body {
     --ad-rule: #D4D4CE;
     --ad-ink: #121212;
     --ad-on-ink: #FFFFFF;
+    --ad-on-accent: #FFFFFF;
     --ad-ink-drawing: #1C1C1A;
     --ad-graphite: #4B4B46;
     --ad-pencil: #55554F;
@@ -611,6 +657,11 @@ body {
     --ad-warning-soft: #FFFBEB;
     --ad-critical: #B91C1C;
     --ad-critical-soft: #FEF2F2;
+  }
+
+  .artha-print-break {
+    break-before: page;
+    page-break-before: always;
   }
 
   html,
@@ -630,7 +681,7 @@ body {
     animation: none !important;
   }
 
-  .ad-dots {
+  .artha-dots {
     background-image: none !important;
   }
 
@@ -647,15 +698,15 @@ body {
     color: #121212 !important;
   }
 
-  .ad-no-print {
+  .artha-no-print {
     display: none !important;
   }
 
-  .ad-print-only {
+  .artha-print-only {
     display: block !important;
   }
 
-  .ad-sheet {
+  .artha-sheet {
     box-shadow: none !important;
     border-color: #D4D4CE !important;
   }

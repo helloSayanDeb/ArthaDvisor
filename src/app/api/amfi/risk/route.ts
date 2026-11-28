@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { applyRateLimit } from '@/lib/rateLimit';
+import { isPositiveIntString, isValidIsoCalendarDate } from '@/lib/validation';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -8,14 +10,26 @@ export const dynamic = 'force-dynamic';
  * Proxies AMFI's statutory risk parameters dataset (`risk-parameter-data-revised`).
  */
 export async function GET(req: NextRequest) {
+  const limited = applyRateLimit(req, { bucket: 'amfi-risk', limit: 90 });
+  if (limited) return limited;
+
   const sp = req.nextUrl.searchParams;
-  const catId = sp.get('catId') ?? '17';
+  const catId = (sp.get('catId') ?? '17').trim();
+  if (!isPositiveIntString(catId)) {
+    return NextResponse.json({ error: 'Invalid catId parameter.' }, { status: 400 });
+  }
 
   // Default to last day of previous month
   const now = new Date();
   const prevMonthEnd = new Date(now.getFullYear(), now.getMonth(), 0);
   const defaultDate = prevMonthEnd.toISOString().slice(0, 10);
-  const date = sp.get('date') ?? defaultDate;
+  const date = (sp.get('date') ?? defaultDate).trim();
+  if (!isValidIsoCalendarDate(date)) {
+    return NextResponse.json(
+      { error: 'Invalid date parameter. Expected valid YYYY-MM-DD calendar date.' },
+      { status: 400 },
+    );
+  }
 
   try {
     const url = `https://www.amfiindia.com/api/risk-parameter-data-revised?strCatId=${encodeURIComponent(

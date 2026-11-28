@@ -1,14 +1,17 @@
 'use client';
 
-import { Suspense, useCallback, useEffect, useState } from 'react';
+import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { BlueprintChartFrame } from '@/components/BlueprintChartFrame';
 import { BlueprintDatePicker } from '@/components/BlueprintDatePicker';
 import { BlueprintSelect } from '@/components/BlueprintSelect';
 import { SchemeSearchCombobox } from '@/components/SchemeSearchCombobox';
+import { SortableTh } from '@/components/SortableTh';
 import { SuspenseLoader } from '@/components/SuspenseLoader';
 import { CsvExportButton, PrintDossierButton } from '@/features/reports';
+import { useSortableTable } from '@/hooks/useSortableTable';
+import { useTableKeyboardNav } from '@/hooks/useTableKeyboardNav';
 import {
   calculateNavChangeAnd52W,
   type NavChangeAnd52WStats,
@@ -52,6 +55,7 @@ function NavDeskInner() {
     initialSeg === 'MF' || initialSeg === 'SIF' ? initialSeg : 'ALL',
   );
   const [q, setQ] = useState('');
+  const [debouncedQ, setDebouncedQ] = useState('');
   const [amcFilter, setAmcFilter] = useState('all');
   const [planFilter, setPlanFilter] = useState<'all' | 'Direct' | 'Regular'>('Direct');
   const [optionFilter, setOptionFilter] = useState<'all' | 'Growth' | 'IDCW'>('Growth');
@@ -86,7 +90,12 @@ function NavDeskInner() {
       .catch(() => {});
   }, []);
 
-  const loadLatestNavs = useCallback(async () => {
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedQ(q.trim()), 200);
+    return () => clearTimeout(timer);
+  }, [q]);
+
+  const loadLatestNavs = useCallback(async (signal?: AbortSignal) => {
     setLoadingLatest(true);
     try {
       const sp = new URLSearchParams({
@@ -96,28 +105,27 @@ function NavDeskInner() {
         option: optionFilter,
         limit: '200',
       });
-      if (q.trim()) sp.set('q', q.trim());
-      const res = await fetch(`/api/amfi/nav?${sp.toString()}`);
+      if (debouncedQ) sp.set('q', debouncedQ);
+      const res = await fetch(`/api/amfi/nav?${sp.toString()}`, { signal });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const json = await res.json();
       setLatestRows(json.rows ?? []);
       setTotalMatches(json.totalMatches ?? 0);
-    } catch {
+    } catch (err) {
+      if ((err as { name?: string })?.name === 'AbortError') return;
       setLatestRows([]);
     } finally {
-      setLoadingLatest(false);
+      if (!signal?.aborted) setLoadingLatest(false);
     }
-  }, [segment, amcFilter, planFilter, optionFilter, q]);
+  }, [segment, amcFilter, planFilter, optionFilter, debouncedQ]);
 
   useEffect(() => {
     if (view !== 'latest') return;
-    let active = true;
+    const controller = new AbortController();
     Promise.resolve().then(() => {
-      if (active) void loadLatestNavs();
+      if (!controller.signal.aborted) void loadLatestNavs(controller.signal);
     });
-    return () => {
-      active = false;
-    };
+    return () => controller.abort();
   }, [view, loadLatestNavs]);
 
   async function inspectScheme52W(scheme: MfSchemeSummary | null) {
@@ -159,6 +167,34 @@ function NavDeskInner() {
     }
   }
 
+  const navSortCols = useMemo(
+    () => [
+      { key: 'code', getValue: (r: LiveNavRow) => r.schemeCode },
+      { key: 'schemeName', getValue: (r: LiveNavRow) => r.schemeName },
+      { key: 'category', getValue: (r: LiveNavRow) => r.category },
+      { key: 'latestNav', getValue: (r: LiveNavRow) => r.latestNav },
+      { key: 'latestDate', getValue: (r: LiveNavRow) => r.latestDate },
+    ],
+    [],
+  );
+
+  const { sortedRows: sortedLatestRows, sort: navSort, toggleSort: toggleNavSort } =
+    useSortableTable(latestRows, navSortCols);
+
+  const navKbNav = useTableKeyboardNav(sortedLatestRows.length, (idx) => {
+    const row = sortedLatestRows[idx];
+    if (!row) return;
+    setView('changes');
+    inspectScheme52W({
+      schemeCode: row.schemeCode,
+      sifCode: row.sifCode,
+      segment: row.segment,
+      schemeName: row.schemeName,
+      planType: row.planType as 'Direct' | 'Regular' | 'Unknown',
+      optionType: row.optionType as 'Growth' | 'IDCW' | 'Other',
+    });
+  });
+
   const chartData = navHistory
     .slice(-365)
     .filter((_, i, arr) => i % Math.max(1, Math.floor(arr.length / 80)) === 0 || i === arr.length - 1)
@@ -168,8 +204,8 @@ function NavDeskInner() {
     <div className="p-5 sm:p-8 max-w-7xl mx-auto">
       <div className="flex flex-wrap items-end justify-between gap-4 mb-6">
         <div>
-          <p className="ad-eyebrow mb-1.5">(05.1) // LIVE AMFI NAV DESK</p>
-          <h1 className="ad-display text-2xl sm:text-3xl">
+          <p className="artha-eyebrow mb-1.5">(05.1) // LIVE AMFI NAV DESK</p>
+          <h1 className="artha-display text-2xl sm:text-3xl">
             Mutual Fund &amp; SIF NAV Desk
           </h1>
         </div>
@@ -189,7 +225,7 @@ function NavDeskInner() {
             role="tab"
             aria-selected={view === t.id}
             onClick={() => setView(t.id as NavView)}
-            className={`ad-chip text-xs whitespace-nowrap shrink-0 ${view === t.id ? 'active' : ''}`}
+            className={`artha-chip text-xs whitespace-nowrap shrink-0 ${view === t.id ? 'active' : ''}`}
           >
             {t.label}
           </button>
@@ -198,14 +234,14 @@ function NavDeskInner() {
 
       {view === 'latest' && (
         <div className="flex flex-col gap-5">
-          <div className="ad-sheet flex flex-col gap-3">
+          <div className="artha-sheet flex flex-col gap-3">
             <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
               <input
                 type="text"
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
                 placeholder="Search fund, SIF, ISIN, or scheme code…"
-                className="ad-input text-xs"
+                className="artha-input text-xs"
               />
               <BlueprintSelect
                 ariaLabel="Filter AMCs"
@@ -223,7 +259,7 @@ function NavDeskInner() {
                     type="button"
                     aria-pressed={segment === s}
                     onClick={() => setSegment(s)}
-                    className="ad-chip text-xs"
+                    className="artha-chip text-xs"
                   >
                     {s}
                   </button>
@@ -236,7 +272,7 @@ function NavDeskInner() {
                     type="button"
                     aria-pressed={planFilter === p}
                     onClick={() => setPlanFilter(p)}
-                    className="ad-chip text-xs"
+                    className="artha-chip text-xs"
                   >
                     {p === 'all' ? 'All Plans' : p}
                   </button>
@@ -251,59 +287,59 @@ function NavDeskInner() {
                     type="button"
                     aria-pressed={optionFilter === o}
                     onClick={() => setOptionFilter(o)}
-                    className="ad-chip text-xs"
+                    className="artha-chip text-xs"
                   >
                     {o === 'all' ? 'All Options' : o}
                   </button>
                 ))}
               </div>
               <div className="flex items-center gap-3">
-                <span className="ad-mono text-xs text-[var(--ad-muted)]">
-                  Showing {latestRows.length} of {totalMatches.toLocaleString('en-IN')} matches
+                <span className="artha-mono text-xs text-[var(--ad-muted)]" role="status" aria-live="polite">
+                  Showing {sortedLatestRows.length} of {totalMatches.toLocaleString('en-IN')} matches
                 </span>
                 <CsvExportButton
                   filename={`arthadvisor-${segment.toLowerCase()}-nav.csv`}
-                  rows={latestRows.map((r) => ({ ...r }))}
+                  rows={sortedLatestRows.map((r) => ({ ...r }))}
                 />
               </div>
             </div>
           </div>
 
-          <div className="ad-sheet ad-table-scroll overflow-x-auto">
+          <div className="artha-sheet artha-table-scroll overflow-x-auto">
             {loadingLatest ? (
               <SuspenseLoader label="Fetching live AMFI NAVAll & SIF_NAVAll…" />
             ) : (
               <table className="w-full text-xs">
                 <thead>
                   <tr className="border-b border-[var(--ad-rule)]">
-                    <th className="text-left py-2 pr-3 ad-eyebrow">Code</th>
-                    <th className="text-left py-2 pr-3 ad-eyebrow">Scheme</th>
-                    <th className="text-left py-2 pr-3 ad-eyebrow">Category</th>
-                    <th className="text-right py-2 pr-3 ad-eyebrow">Latest NAV</th>
-                    <th className="text-right py-2 pr-3 ad-eyebrow">Date</th>
-                    <th className="text-right py-2 ad-eyebrow">Inspect</th>
+                    <SortableTh label="Code" columnKey="code" sort={navSort} onSort={toggleNavSort} className="pr-3" />
+                    <SortableTh label="Scheme" columnKey="schemeName" sort={navSort} onSort={toggleNavSort} className="pr-3" />
+                    <SortableTh label="Category" columnKey="category" sort={navSort} onSort={toggleNavSort} className="pr-3" />
+                    <SortableTh label="Latest NAV" columnKey="latestNav" sort={navSort} onSort={toggleNavSort} align="right" className="pr-3" />
+                    <SortableTh label="Date" columnKey="latestDate" sort={navSort} onSort={toggleNavSort} align="right" className="pr-3" />
+                    <th className="text-right py-2 artha-eyebrow">Inspect</th>
                   </tr>
                 </thead>
-                <tbody>
-                  {latestRows.map((row) => (
-                    <tr key={`${row.segment}-${row.schemeCode}`} className="border-b border-[var(--ad-rule)]/50">
-                      <td className="py-2 pr-3 ad-mono text-[var(--ad-muted)]">
+                <tbody {...navKbNav.tbodyProps}>
+                  {sortedLatestRows.map((row, idx) => (
+                    <tr key={`${row.segment}-${row.schemeCode}`} {...navKbNav.getRowProps(idx)}>
+                      <td className="py-2 pr-3 artha-mono text-[var(--ad-muted)]">
                         {row.sifCode ?? `#${row.schemeCode}`}
                       </td>
                       <td className="py-2 pr-3">
                         <p className="font-medium text-[var(--ad-ink)]">{row.schemeName}</p>
-                        <p className="ad-mono text-[10px] text-[var(--ad-muted)]">{row.amcName}</p>
+                        <p className="artha-mono text-[10px] text-[var(--ad-muted)]">{row.amcName}</p>
                       </td>
                       <td className="py-2 pr-3 text-[var(--ad-graphite)]">
                         {row.segment === 'SIF' && (
-                          <span className="ad-pill text-[10px] mr-1.5">SIF</span>
+                          <span className="artha-pill text-[10px] mr-1.5">SIF</span>
                         )}
                         {row.category}
                       </td>
-                      <td className="py-2 pr-3 text-right ad-num font-semibold text-[var(--ad-blue)]">
+                      <td className="py-2 pr-3 text-right artha-num font-semibold text-[var(--ad-blue)]">
                         ₹{row.latestNav.toFixed(4)}
                       </td>
-                      <td className="py-2 pr-3 text-right ad-mono text-[var(--ad-muted)]">
+                      <td className="py-2 pr-3 text-right artha-mono text-[var(--ad-muted)]">
                         {row.latestDate}
                       </td>
                       <td className="py-2 text-right">
@@ -320,14 +356,14 @@ function NavDeskInner() {
                               optionType: row.optionType as 'Growth' | 'IDCW' | 'Other',
                             });
                           }}
-                          className="ad-btn-outline text-[11px] px-2.5"
+                          className="artha-btn-outline text-[11px] px-2.5"
                         >
                           52W / History
                         </button>
                       </td>
                     </tr>
                   ))}
-                  {latestRows.length === 0 && (
+                  {sortedLatestRows.length === 0 && (
                     <tr>
                       <td colSpan={6} className="py-8 text-center text-[var(--ad-muted)]">
                         No schemes match these filters.
@@ -343,7 +379,7 @@ function NavDeskInner() {
 
       {view === 'changes' && (
         <div className="flex flex-col gap-5">
-          <div className="ad-sheet flex flex-col gap-4">
+          <div className="artha-sheet flex flex-col gap-4">
             <SchemeSearchCombobox
               value={selectedScheme}
               onChange={(s) => {
@@ -360,36 +396,36 @@ function NavDeskInner() {
           {navStats && (
             <>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-                <div className="ad-sheet">
-                  <p className="ad-eyebrow text-[10px] mb-1">Latest NAV</p>
-                  <p className="ad-num text-2xl font-semibold text-[var(--ad-blue)]">
+                <div className="artha-sheet">
+                  <p className="artha-eyebrow text-[10px] mb-1">Latest NAV</p>
+                  <p className="artha-num text-2xl font-semibold text-[var(--ad-blue)]">
                     ₹{navStats.latestNav.toFixed(4)}
                   </p>
-                  <p className="ad-mono text-[10px] text-[var(--ad-muted)] mt-1">
+                  <p className="artha-mono text-[10px] text-[var(--ad-muted)] mt-1">
                     {formatDateIn(navStats.latestDate)}
                   </p>
                 </div>
-                <div className="ad-sheet">
-                  <p className="ad-eyebrow text-[10px] mb-1">52-Week High</p>
-                  <p className="ad-num text-2xl font-semibold text-[var(--ad-positive)]">
+                <div className="artha-sheet">
+                  <p className="artha-eyebrow text-[10px] mb-1">52-Week High</p>
+                  <p className="artha-num text-2xl font-semibold text-[var(--ad-positive)]">
                     ₹{navStats.high52w.toFixed(4)}
                   </p>
-                  <p className="ad-mono text-[10px] text-[var(--ad-muted)] mt-1">
+                  <p className="artha-mono text-[10px] text-[var(--ad-muted)] mt-1">
                     {formatPct(navStats.pctFrom52wHigh, 2)} from peak ({formatDateIn(navStats.high52wDate)})
                   </p>
                 </div>
-                <div className="ad-sheet">
-                  <p className="ad-eyebrow text-[10px] mb-1">52-Week Low</p>
-                  <p className="ad-num text-2xl font-semibold text-[var(--ad-warning)]">
+                <div className="artha-sheet">
+                  <p className="artha-eyebrow text-[10px] mb-1">52-Week Low</p>
+                  <p className="artha-num text-2xl font-semibold text-[var(--ad-warning)]">
                     ₹{navStats.low52w.toFixed(4)}
                   </p>
-                  <p className="ad-mono text-[10px] text-[var(--ad-muted)] mt-1">
+                  <p className="artha-mono text-[10px] text-[var(--ad-muted)] mt-1">
                     +{formatPct(navStats.pctAbove52wLow, 2)} above low ({formatDateIn(navStats.low52wDate)})
                   </p>
                 </div>
-                <div className="ad-sheet">
-                  <p className="ad-eyebrow text-[10px] mb-1">1D / 1Y Change</p>
-                  <p className="ad-num text-lg font-semibold">
+                <div className="artha-sheet">
+                  <p className="artha-eyebrow text-[10px] mb-1">1D / 1Y Change</p>
+                  <p className="artha-num text-lg font-semibold">
                     {navStats.change1D ? `${formatPct(navStats.change1D.pct, 2)}` : '—'} /{' '}
                     {navStats.change1Y ? `${formatPct(navStats.change1Y.pct, 2)}` : '—'}
                   </p>
@@ -401,14 +437,14 @@ function NavDeskInner() {
                 </div>
               </div>
 
-              <div className="ad-sheet ad-table-scroll overflow-x-auto">
-                <p className="ad-eyebrow mb-3">NAV CHANGE HORIZONS</p>
+              <div className="artha-sheet artha-table-scroll overflow-x-auto">
+                <p className="artha-eyebrow mb-3">NAV CHANGE HORIZONS</p>
                 <table className="w-full text-xs">
                   <thead>
                     <tr className="border-b border-[var(--ad-rule)]">
-                      <th className="text-left py-2 ad-eyebrow">Horizon</th>
-                      <th className="text-right py-2 ad-eyebrow">NAV Change (₹)</th>
-                      <th className="text-right py-2 ad-eyebrow">Change (%)</th>
+                      <th className="text-left py-2 artha-eyebrow">Horizon</th>
+                      <th className="text-right py-2 artha-eyebrow">NAV Change (₹)</th>
+                      <th className="text-right py-2 artha-eyebrow">Change (%)</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -424,11 +460,11 @@ function NavDeskInner() {
                       return (
                         <tr key={String(label)} className="border-b border-[var(--ad-rule)]/50">
                           <td className="py-2 font-medium">{String(label)}</td>
-                          <td className="py-2 text-right ad-num">
+                          <td className="py-2 text-right artha-num">
                             {val ? `${val.inr >= 0 ? '+' : ''}₹${val.inr.toFixed(4)}` : '—'}
                           </td>
                           <td
-                            className={`py-2 text-right ad-num font-semibold ${
+                            className={`py-2 text-right artha-num font-semibold ${
                               !val
                                 ? 'text-[var(--ad-muted)]'
                                 : val.pct >= 0
@@ -462,9 +498,9 @@ function NavDeskInner() {
 
       {view === 'by-date' && (
         <div className="flex flex-col gap-5">
-          <div className="ad-sheet flex flex-wrap items-end gap-4">
+          <div className="artha-sheet flex flex-wrap items-end gap-4">
             <div className="flex flex-col gap-1.5">
-              <span className="ad-eyebrow">AMFI Historical Date</span>
+              <span className="artha-eyebrow">AMFI Historical Date</span>
               <BlueprintDatePicker
                 ariaLabel="AMFI Historical Date"
                 value={targetDate}
@@ -474,7 +510,7 @@ function NavDeskInner() {
               />
             </div>
             <div className="flex flex-col gap-1.5 flex-1 min-w-[240px]">
-              <span className="ad-eyebrow">Filter by AMC</span>
+              <span className="artha-eyebrow">Filter by AMC</span>
               <BlueprintSelect
                 ariaLabel="Historical Date AMC Filter"
                 value={dateAmc}
@@ -489,22 +525,22 @@ function NavDeskInner() {
                 ]}
               />
             </div>
-            <button type="button" onClick={loadHistoricalDateNavs} className="ad-btn">
+            <button type="button" onClick={loadHistoricalDateNavs} className="artha-btn">
               Fetch AMFI Snapshot
             </button>
           </div>
 
-          <div className="ad-sheet ad-table-scroll overflow-x-auto">
+          <div className="artha-sheet artha-table-scroll overflow-x-auto">
             {loadingDate ? (
               <SuspenseLoader label="Querying AMFI Historical Date Registry…" />
             ) : (
               <table className="w-full text-xs">
                 <thead>
                   <tr className="border-b border-[var(--ad-rule)]">
-                    <th className="text-left py-2 pr-3 ad-eyebrow">AMC</th>
-                    <th className="text-left py-2 pr-3 ad-eyebrow">Scheme</th>
-                    <th className="text-right py-2 pr-3 ad-eyebrow">NAV (₹)</th>
-                    <th className="text-right py-2 ad-eyebrow">Date</th>
+                    <th className="text-left py-2 pr-3 artha-eyebrow">AMC</th>
+                    <th className="text-left py-2 pr-3 artha-eyebrow">Scheme</th>
+                    <th className="text-right py-2 pr-3 artha-eyebrow">NAV (₹)</th>
+                    <th className="text-right py-2 artha-eyebrow">Date</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -512,10 +548,10 @@ function NavDeskInner() {
                     <tr key={i} className="border-b border-[var(--ad-rule)]/50">
                       <td className="py-2 pr-3 text-[var(--ad-muted)]">{r.mf_name}</td>
                       <td className="py-2 pr-3 font-medium">{r.nav_name ?? r.scheme_name}</td>
-                      <td className="py-2 pr-3 text-right ad-num font-semibold text-[var(--ad-blue)]">
+                      <td className="py-2 pr-3 text-right artha-num font-semibold text-[var(--ad-blue)]">
                         ₹{r.nav}
                       </td>
-                      <td className="py-2 text-right ad-mono text-[var(--ad-muted)]">{r.nav_date}</td>
+                      <td className="py-2 text-right artha-mono text-[var(--ad-muted)]">{r.nav_date}</td>
                     </tr>
                   ))}
                   {dateRows.length === 0 && (

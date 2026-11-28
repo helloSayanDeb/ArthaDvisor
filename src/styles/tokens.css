@@ -1,8 +1,9 @@
-/* ArthaDvisor Design System — Architectural Dark Blueprint Tokens
- * Deep drafting charcoal canvas, crisp light ink & hairlines, luminous blueprint blue, and optical numerals.
+/* ArthaDvisor Design System — Architectural Dark & Light Blueprint Tokens
+ * Deep drafting charcoal (default) + crisp daylight blueprint paper, luminous blueprint blue, and optical numerals.
  */
 :root {
   color-scheme: dark;
+  --ad-color-scheme: dark;
 
   /* Core Dark Surfaces & Inverted Light Ink */
   --ad-paper: #121212;
@@ -12,6 +13,8 @@
   --ad-rule: #34342F;
   --ad-ink: #F5F5F1;
   --ad-on-ink: #121212;
+  --ad-on-accent: #FFFFFF;
+  --ad-footer-bg: #0C0C0B;
 
   /* Light Text & Technical Drawing Lines */
   --ad-muted: #98988F;
@@ -68,4 +71,42 @@
   --ad-dur-quick: 180ms;
   --ad-dur-state: 280ms;
   --ad-dur-draw: 800ms;
+}
+
+html[data-theme="light"] {
+  color-scheme: light;
+  --ad-color-scheme: light;
+
+  --ad-paper: #F7F7F3;
+  --ad-sheet: #FFFFFF;
+  --ad-tile: #F0F0EC;
+  --ad-fig: #E6E6E0;
+  --ad-rule: #D4D4CE;
+  --ad-ink: #121212;
+  --ad-on-ink: #FFFFFF;
+  --ad-on-accent: #FFFFFF;
+  --ad-footer-bg: #EFEFEA;
+
+  --ad-muted: #5A5A53;
+  --ad-muted-soft: #6C6C65;
+  --ad-graphite: #3E3E39;
+  --ad-pencil: #55554F;
+  --ad-ink-drawing: #1C1C1A;
+
+  --ad-blue-fill: #3545E8;
+  --ad-blue: #3545E8;
+  --ad-blue-soft: #EEF0FF;
+  --ad-blue-border: color-mix(in srgb, #3545E8 30%, transparent);
+
+  --ad-positive: #15803D;
+  --ad-positive-soft: #ECFDF5;
+  --ad-warning: #B45309;
+  --ad-warning-soft: #FFFBEB;
+  --ad-critical: #B91C1C;
+  --ad-critical-soft: #FEF2F2;
+
+  --ad-dot: color-mix(in srgb, var(--ad-ink) 12%, transparent);
+  --ad-shadow-btn: 0 8px 20px -12px rgba(18, 18, 18, 0.35);
+  --ad-shadow-btn-hover: 0 12px 26px -12px color-mix(in srgb, var(--ad-blue-fill) 45%, transparent);
+  --ad-shadow-sheet: 0 1px 0 rgba(18, 18, 18, 0.03), 0 14px 32px -24px rgba(18, 18, 18, 0.22);
 }

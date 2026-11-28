@@ -270,13 +270,13 @@ describe('E2E-M1 Smoke Suite', () => {
 
         await page.pressKey('k', { meta: true });
         const openedByMeta = await page.evaluate(
-          () => document.getElementById('ad-cmd-palette')?.getAttribute('data-open')
+          () => document.getElementById('artha-cmd-palette')?.getAttribute('data-open')
         );
         expect(openedByMeta).toBe('true');
 
         await page.pressKey('k', { ctrl: true });
         const closedByCtrl = await page.evaluate(
-          () => document.getElementById('ad-cmd-palette')?.getAttribute('data-open')
+          () => document.getElementById('artha-cmd-palette')?.getAttribute('data-open')
         );
         expect(closedByCtrl).toBe('false');
 
@@ -289,7 +289,7 @@ describe('E2E-M1 Smoke Suite', () => {
 
         await page.clickSelector('#cmd-trigger');
         const openedByClick = await page.evaluate(
-          () => document.getElementById('ad-cmd-palette')?.getAttribute('data-open')
+          () => document.getElementById('artha-cmd-palette')?.getAttribute('data-open')
         );
         expect(openedByClick).toBe('true');
 

@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getUnifiedCatalog } from '@/lib/mf/catalog';
+import { applyRateLimit } from '@/lib/rateLimit';
+import { isPositiveIntString } from '@/lib/validation';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -10,12 +12,25 @@ export const dynamic = 'force-dynamic';
  * - ?mode=schemewise&mfId=22&type=Categorywise|Typewise : proxies AMFI scheme-wise AAUM!
  */
 export async function GET(req: NextRequest) {
+  const limited = applyRateLimit(req, { bucket: 'amfi-aum', limit: 90 });
+  if (limited) return limited;
+
   const sp = req.nextUrl.searchParams;
   const mode = sp.get('mode') ?? 'amc';
-  const fyId = sp.get('fyId');
-  const periodId = sp.get('periodId');
-  const mfId = sp.get('mfId');
+  const fyId = sp.get('fyId')?.trim() ?? null;
+  const periodId = sp.get('periodId')?.trim() ?? null;
+  const mfId = sp.get('mfId')?.trim() ?? null;
   const strType = sp.get('type') === 'Typewise' ? 'Typewise' : 'Categorywise';
+
+  if (fyId !== null && !isPositiveIntString(fyId)) {
+    return NextResponse.json({ error: 'Invalid fyId parameter.' }, { status: 400 });
+  }
+  if (periodId !== null && !isPositiveIntString(periodId)) {
+    return NextResponse.json({ error: 'Invalid periodId parameter.' }, { status: 400 });
+  }
+  if (mfId !== null && !isPositiveIntString(mfId)) {
+    return NextResponse.json({ error: 'Invalid mfId parameter.' }, { status: 400 });
+  }
 
   try {
     if (mode === 'schemewise' && mfId) {

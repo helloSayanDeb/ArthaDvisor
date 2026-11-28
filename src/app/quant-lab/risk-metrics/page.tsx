@@ -2,10 +2,14 @@
 
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
+import { Check, Pin } from 'reicon-react';
 import { BlueprintChartFrame } from '@/components/BlueprintChartFrame';
+import { MetricTooltip } from '@/components/MetricTooltip';
 import { NumericInput } from '@/components/NumericInput';
 import { SchemeSearchCombobox } from '@/components/SchemeSearchCombobox';
+import { Reicon } from '@/components/icons/Reicon';
 import { PrintDossierButton } from '@/features/reports';
+import { useComparisonTray } from '@/lib/comparisonContext';
 import { calculateRiskMetrics } from '@/lib/finance/quant';
 import { formatDateIn, formatPct } from '@/lib/formatters';
 import { classifySchemeName } from '@/lib/mf/amfiParser';
@@ -16,6 +20,8 @@ import type { MfNavSeriesResponse, MfSchemeSummary, NavPoint } from '@/types/mf'
 export default function RiskMetricsPage() {
   const searchParams = useSearchParams();
   const { activeScheme, setActiveScheme } = useSchemeContext();
+  const { pinItem, setIsOpen: setCompareOpen } = useComparisonTray();
+  const [justPinned, setJustPinned] = useState(false);
 
   const urlFund = useMemo<MfSchemeSummary | null>(() => {
     const codeParam = Number(searchParams.get('scheme'));
@@ -28,7 +34,7 @@ export default function RiskMetricsPage() {
   }, [searchParams]);
 
   const [fundOverride, setFundOverride] = useState<MfSchemeSummary | null | undefined>(undefined);
-  const fund = fundOverride !== undefined ? fundOverride : (urlFund ?? activeScheme);
+  const fund = fundOverride !== undefined ? fundOverride : (activeScheme ?? urlFund);
   const [benchmark, setBenchmark] = useState<MfSchemeSummary | null>(null);
   const [riskFreePct, setRiskFreePct] = useState(6.5);
   const [loading, setLoading] = useState(false);
@@ -68,25 +74,96 @@ export default function RiskMetricsPage() {
 
   const metrics = result
     ? [
-        { label: 'Annualized Return', value: formatPct(result.annualizedReturnPct), highlight: true },
-        { label: 'Annual Volatility', value: formatPct(result.annualizedVolatilityPct) },
-        { label: 'Downside Dev.', value: formatPct(result.downsideDeviationPct) },
-        { label: 'Sharpe Ratio', value: result.sharpeRatio.toFixed(2), highlight: true },
-        { label: 'Sortino Ratio', value: result.sortinoRatio.toFixed(2) },
-        { label: 'Max Drawdown', value: formatPct(result.maxDrawdownPct) },
+        {
+          label: 'Annualized Return',
+          value: formatPct(result.annualizedReturnPct),
+          highlight: true,
+          tip: 'Geometric annualized return across available trading days.',
+        },
+        {
+          label: 'Annual Volatility',
+          value: formatPct(result.annualizedVolatilityPct),
+          tip: 'Annualized standard deviation of daily returns (sqrt(252) scaling).',
+        },
+        {
+          label: 'Downside Dev.',
+          value: formatPct(result.downsideDeviationPct),
+          tip: 'Volatility computed only from days returning below the risk-free threshold.',
+        },
+        {
+          label: 'Sharpe Ratio',
+          value: result.sharpeRatio.toFixed(2),
+          highlight: true,
+          tip: 'Excess return per unit of total volatility. >1.0 indicates strong risk-adjusted return.',
+        },
+        {
+          label: 'Sortino Ratio',
+          value: result.sortinoRatio.toFixed(2),
+          tip: 'Excess return per unit of harmful downside deviation (ignores upside volatility).',
+        },
+        {
+          label: 'Max Drawdown',
+          value: formatPct(result.maxDrawdownPct),
+          tip: 'Largest peak-to-trough percentage drop in NAV across history.',
+        },
         { label: 'DD Peak Date', value: formatDateIn(result.maxDrawdownPeakDate) },
         { label: 'DD Trough Date', value: formatDateIn(result.maxDrawdownTroughDate) },
         {
           label: 'Recovery Days',
           value: result.recoveryDays !== null ? `${result.recoveryDays}d` : 'Unrecovered',
+          tip: 'Calendar days from the drawdown trough back to the previous peak NAV.',
         },
-        { label: 'Alpha', value: result.alphaPct !== null ? formatPct(result.alphaPct) : '—' },
-        { label: 'Beta', value: result.beta !== null ? result.beta.toFixed(2) : '—' },
-        { label: 'R²', value: result.rSquared !== null ? result.rSquared.toFixed(3) : '—' },
-        { label: 'Up Capture', value: result.upCapturePct !== null ? formatPct(result.upCapturePct, 1) : '—' },
-        { label: 'Down Capture', value: result.downCapturePct !== null ? formatPct(result.downCapturePct, 1) : '—' },
+        {
+          label: 'Alpha',
+          value: result.alphaPct !== null ? formatPct(result.alphaPct) : '—',
+          tip: 'Annualized Jensen excess return above what Beta predicts relative to the benchmark.',
+        },
+        {
+          label: 'Beta',
+          value: result.beta !== null ? result.beta.toFixed(2) : '—',
+          tip: 'Sensitivity to benchmark movements. 1.0 moves in lockstep; <1.0 is lower market sensitivity.',
+        },
+        {
+          label: 'R²',
+          value: result.rSquared !== null ? result.rSquared.toFixed(3) : '—',
+          tip: 'Proportion of fund return variance explained by the selected benchmark (0 to 1).',
+        },
+        {
+          label: 'Up Capture',
+          value: result.upCapturePct !== null ? formatPct(result.upCapturePct, 1) : '—',
+          tip: 'Percentage of benchmark gains captured during positive benchmark periods.',
+        },
+        {
+          label: 'Down Capture',
+          value: result.downCapturePct !== null ? formatPct(result.downCapturePct, 1) : '—',
+          tip: 'Percentage of benchmark losses suffered during down periods (<100% means better protection).',
+        },
       ]
     : [];
+
+  function handlePinRisk() {
+    if (!result || !fund) return;
+    pinItem({
+      id: `risk-${fund.schemeCode}-${benchmark?.schemeCode ?? 'none'}`,
+      source: 'risk',
+      title: fund.schemeName,
+      subtitle: benchmark ? `Risk vs ${benchmark.schemeName.slice(0, 18)}` : 'Risk Metrics',
+      schemeCode: fund.schemeCode,
+      metrics: [
+        { label: 'XIRR / CAGR', value: formatPct(result.annualizedReturnPct) },
+        { label: 'Volatility', value: formatPct(result.annualizedVolatilityPct) },
+        { label: 'Sharpe Ratio', value: result.sharpeRatio.toFixed(2) },
+        { label: 'Sortino Ratio', value: result.sortinoRatio.toFixed(2) },
+        { label: 'Max Drawdown', value: formatPct(result.maxDrawdownPct) },
+        ...(result.alphaPct !== null ? [{ label: 'Alpha', value: formatPct(result.alphaPct) }] : []),
+        ...(result.beta !== null ? [{ label: 'Beta', value: result.beta.toFixed(2) }] : []),
+      ],
+      pinnedAt: new Date().toISOString(),
+    });
+    setJustPinned(true);
+    setCompareOpen(true);
+    setTimeout(() => setJustPinned(false), 1800);
+  }
 
   const drawdownChartData = (() => {
     if (!result || result.drawdownSeries.length === 0) return [];
@@ -103,16 +180,24 @@ export default function RiskMetricsPage() {
     <div className="p-5 sm:p-8 max-w-6xl mx-auto">
       <div className="flex flex-wrap items-end justify-between gap-4 mb-6">
         <div>
-          <p className="ad-eyebrow mb-1.5">(02.3) // QUANT LAB</p>
-          <h1 className="ad-display text-2xl sm:text-3xl">Risk &amp; Drawdown Metrics</h1>
+          <p className="artha-eyebrow mb-1.5">(02.3) // QUANT LAB</p>
+          <h1 className="artha-display text-2xl sm:text-3xl">Risk &amp; Drawdown Metrics</h1>
         </div>
-        <PrintDossierButton />
+        <div className="flex flex-wrap items-center gap-2 artha-no-print">
+          {result && fund && (
+            <button type="button" onClick={handlePinRisk} className="artha-btn-outline text-xs">
+              <Reicon icon={justPinned ? Check : Pin} size={14} />
+              <span>{justPinned ? 'Pinned' : 'Pin to Compare'}</span>
+            </button>
+          )}
+          <PrintDossierButton />
+        </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 mb-6">
-        <div className="ad-sheet flex flex-col gap-4 lg:col-span-4">
+        <div className="artha-sheet flex flex-col gap-4 lg:col-span-4">
           <div>
-            <span className="ad-eyebrow block mb-1.5">Fund</span>
+            <span className="artha-eyebrow block mb-1.5">Fund</span>
             <SchemeSearchCombobox
               value={fund}
               onChange={(s) => {
@@ -123,7 +208,7 @@ export default function RiskMetricsPage() {
             />
           </div>
           <div>
-            <span className="ad-eyebrow block mb-1.5">
+            <span className="artha-eyebrow block mb-1.5">
               Benchmark Index Fund <span className="lowercase text-[var(--ad-muted)]">(optional)</span>
             </span>
             <SchemeSearchCombobox
@@ -133,17 +218,17 @@ export default function RiskMetricsPage() {
             />
           </div>
           <label className="flex flex-col gap-1">
-            <span className="ad-eyebrow">Risk-Free T-Bill Rate (% p.a.)</span>
+            <span className="artha-eyebrow">Risk-Free T-Bill Rate (% p.a.)</span>
             <NumericInput
               min={0}
               max={15}
               step={0.25}
               value={riskFreePct}
               onValueChange={setRiskFreePct}
-              className="ad-input"
+              className="artha-input"
             />
           </label>
-          <button type="button" onClick={run} disabled={loading || !fund} className="ad-btn">
+          <button type="button" onClick={run} disabled={loading || !fund} className="artha-btn">
             {loading ? 'Calculating…' : 'Calculate Risk Ratios'}
           </button>
           {!benchmark && (
@@ -159,9 +244,12 @@ export default function RiskMetricsPage() {
             <>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                 {metrics.map((m) => (
-                  <div key={m.label} className="ad-sheet p-3">
-                    <p className="ad-eyebrow text-[10px] mb-1">{m.label}</p>
-                    <p className={`ad-num text-base font-semibold ${m.highlight ? 'text-[var(--ad-blue)]' : ''}`}>
+                  <div key={m.label} className="artha-sheet p-3">
+                    <p className="artha-eyebrow text-[10px] mb-1 flex items-center gap-1">
+                      <span>{m.label}</span>
+                      {'tip' in m && m.tip && <MetricTooltip term={m.label} description={m.tip} />}
+                    </p>
+                    <p className={`artha-num text-base font-semibold ${m.highlight ? 'text-[var(--ad-blue)]' : ''}`}>
                       {m.value}
                     </p>
                   </div>
@@ -182,12 +270,12 @@ export default function RiskMetricsPage() {
           )}
 
           {!result && !loading && (
-            <div className="ad-sheet flex items-center justify-center min-h-[240px] text-[var(--ad-muted)]">
+            <div className="artha-sheet flex items-center justify-center min-h-[240px] text-[var(--ad-muted)]">
               <p className="text-sm">Select a fund and click &ldquo;Calculate Risk Ratios&rdquo;</p>
             </div>
           )}
           {loading && (
-            <div className="ad-sheet flex items-center justify-center min-h-[240px] text-[var(--ad-muted)]">
+            <div className="artha-sheet flex items-center justify-center min-h-[240px] text-[var(--ad-muted)]">
               <p className="text-sm">Fetching NAV data and computing drawdown &amp; risk ratios…</p>
             </div>
           )}

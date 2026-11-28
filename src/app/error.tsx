@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
+import Link from 'next/link';
 
 export default function GlobalError({
   error,
@@ -14,10 +15,10 @@ export default function GlobalError({
   }, [error]);
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center bg-[var(--ad-paper)] ad-dots px-5 text-center">
+    <div className="min-h-screen flex flex-col items-center justify-center bg-[var(--ad-paper)] artha-dots px-5 text-center">
       <div className="max-w-sm flex flex-col items-center gap-5">
         <div className="rounded-xl border border-[var(--ad-critical)]/40 bg-[var(--ad-critical-soft)] px-6 py-4 w-full">
-          <p className="ad-eyebrow text-[10px] mb-1 text-[var(--ad-critical)]">(ERR) // RUNTIME ERROR</p>
+          <p className="artha-eyebrow text-[10px] mb-1 text-[var(--ad-critical)]">(ERR) // RUNTIME ERROR</p>
           <svg
             viewBox="0 0 320 60"
             aria-hidden="true"
@@ -35,11 +36,11 @@ export default function GlobalError({
         </div>
 
         <div>
-          <h1 className="ad-display text-3xl mb-2">Something went wrong</h1>
+          <h1 className="artha-display text-3xl mb-2">Something went wrong</h1>
           <p className="text-sm text-[var(--ad-graphite)] leading-relaxed">
             An unexpected error occurred in this workbench sheet.
             {error.digest && (
-              <span className="ad-mono text-[11px] block mt-1 text-[var(--ad-muted)]">
+              <span className="artha-mono text-[11px] block mt-1 text-[var(--ad-muted)]">
                 Digest: {error.digest}
               </span>
             )}
@@ -47,12 +48,12 @@ export default function GlobalError({
         </div>
 
         <div className="flex gap-3 flex-wrap justify-center">
-          <button type="button" onClick={reset} className="ad-btn text-sm">
+          <button type="button" onClick={reset} className="artha-btn text-sm">
             Try Again
           </button>
-          <a href="/" className="ad-btn-outline text-sm">
+          <Link href="/" className="artha-btn-outline text-sm">
             ← Workbench Hub
-          </a>
+          </Link>
         </div>
       </div>
     </div>

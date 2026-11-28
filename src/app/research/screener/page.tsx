@@ -1,12 +1,15 @@
 'use client';
 
-import { Suspense, useEffect, useState } from 'react';
+import { Suspense, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { BlueprintChartFrame } from '@/components/BlueprintChartFrame';
 import { BlueprintSelect } from '@/components/BlueprintSelect';
+import { SortableTh } from '@/components/SortableTh';
 import { SuspenseLoader } from '@/components/SuspenseLoader';
 import { CsvExportButton, PrintDossierButton } from '@/features/reports';
+import { useSortableTable } from '@/hooks/useSortableTable';
+import { useTableKeyboardNav } from '@/hooks/useTableKeyboardNav';
 import { calculateRiskMetrics, calculateTrailingReturns } from '@/lib/finance/quant';
 import { formatDateIn, formatPct } from '@/lib/formatters';
 import { useSchemeContext } from '@/lib/schemeContext';
@@ -189,12 +192,52 @@ function ScreenerInner() {
     };
   }, [view, dossier, activeScheme]);
 
+  const screenerSortCols = useMemo(
+    () => [
+      { key: 'schemeCode', getValue: (s: MfSchemeSummary) => s.schemeCode },
+      { key: 'schemeName', getValue: (s: MfSchemeSummary) => s.schemeName },
+      { key: 'category', getValue: (s: MfSchemeSummary) => s.category ?? '' },
+      { key: 'latestNav', getValue: (s: MfSchemeSummary) => s.latestNav ?? null },
+    ],
+    [],
+  );
+
+  const {
+    sortedRows: sortedResults,
+    sort: screenerSort,
+    toggleSort: toggleScreenerSort,
+  } = useSortableTable(results, screenerSortCols);
+
+  const screenerKbNav = useTableKeyboardNav(sortedResults.length, (idx) => {
+    const item = sortedResults[idx];
+    if (item) void inspectFundDossier(item);
+  });
+
+  const rankedSortCols = useMemo(
+    () => [
+      { key: 'schemeName', getValue: (r: RankedScreenerRow) => r.schemeName },
+      { key: 'return1Y', getValue: (r: RankedScreenerRow) => r.return1Y },
+      { key: 'return3Y', getValue: (r: RankedScreenerRow) => r.return3Y },
+      { key: 'volatility', getValue: (r: RankedScreenerRow) => r.volatility },
+      { key: 'downside', getValue: (r: RankedScreenerRow) => r.downside },
+      { key: 'sharpeRatio', getValue: (r: RankedScreenerRow) => r.sharpeRatio },
+      { key: 'maxDrawdownPct', getValue: (r: RankedScreenerRow) => r.maxDrawdownPct },
+    ],
+    [],
+  );
+
+  const {
+    sortedRows: sortedRanked,
+    sort: rankedSort,
+    toggleSort: toggleRankedSort,
+  } = useSortableTable(ranked, rankedSortCols);
+
   return (
     <div className="p-5 sm:p-8 max-w-7xl mx-auto">
       <div className="flex flex-wrap items-end justify-between gap-4 mb-6">
         <div>
-          <p className="ad-eyebrow mb-1.5">(05.6) // FULL AMFI UNIVERSE SCREENER</p>
-          <h1 className="ad-display text-2xl sm:text-3xl">
+          <p className="artha-eyebrow mb-1.5">(05.6) // FULL AMFI UNIVERSE SCREENER</p>
+          <h1 className="artha-display text-2xl sm:text-3xl">
             Fund Screener, Selector &amp; Volatility Rankings
           </h1>
           <p className="text-sm text-[var(--ad-graphite)] mt-1">
@@ -220,7 +263,7 @@ function ScreenerInner() {
             role="tab"
             aria-selected={view === t.id}
             onClick={() => setView(t.id as ScreenerView)}
-            className={`ad-chip text-xs ${view === t.id ? 'active' : ''}`}
+            className={`artha-chip text-xs ${view === t.id ? 'active' : ''}`}
           >
             {t.label}
           </button>
@@ -228,7 +271,7 @@ function ScreenerInner() {
       </div>
 
       {view !== 'info' && (
-        <div className="ad-sheet flex flex-col gap-3 mb-6">
+        <div className="artha-sheet flex flex-col gap-3 mb-6">
           <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
             <input
               type="text"
@@ -238,7 +281,7 @@ function ScreenerInner() {
                 if (e.key === 'Enter') loadScreener();
               }}
               placeholder="Search ANY fund, Jio, SIF, ISIN, AMC…"
-              className="ad-input text-xs"
+              className="artha-input text-xs"
             />
             <BlueprintSelect
               ariaLabel="Screener AMC filter"
@@ -259,12 +302,12 @@ function ScreenerInner() {
               ]}
             />
             <div className="flex gap-2">
-              <button type="button" onClick={loadScreener} className="ad-btn text-xs flex-1">
+              <button type="button" onClick={loadScreener} className="artha-btn text-xs flex-1">
                 Search Catalog
               </button>
               <CsvExportButton
                 filename="arthadvisor-fund-screener.csv"
-                rows={results.map((r) => ({ ...r }))}
+                rows={sortedResults.map((r) => ({ ...r }))}
               />
             </div>
           </div>
@@ -276,7 +319,7 @@ function ScreenerInner() {
                 type="button"
                 aria-pressed={segment === s}
                 onClick={() => setSegment(s)}
-                className="ad-chip text-xs"
+                className="artha-chip text-xs"
               >
                 {s === 'all' ? 'MF + SIF' : s}
               </button>
@@ -287,7 +330,7 @@ function ScreenerInner() {
                 type="button"
                 aria-pressed={plan === p}
                 onClick={() => setPlan(p)}
-                className="ad-chip text-xs"
+                className="artha-chip text-xs"
               >
                 {p === 'all' ? 'All Plans' : p}
               </button>
@@ -298,7 +341,7 @@ function ScreenerInner() {
                 type="button"
                 aria-pressed={option === o}
                 onClick={() => setOption(o)}
-                className="ad-chip text-xs"
+                className="artha-chip text-xs"
               >
                 {o === 'all' ? 'All Opt' : o}
               </button>
@@ -307,7 +350,7 @@ function ScreenerInner() {
               type="button"
               aria-pressed={activeOnly}
               onClick={() => setActiveOnly((v) => !v)}
-              className="ad-chip text-xs ml-auto"
+              className="artha-chip text-xs ml-auto"
             >
               {activeOnly ? 'Active AMFI Only' : 'Include Legacy'}
             </button>
@@ -316,7 +359,7 @@ function ScreenerInner() {
       )}
 
       {(view === 'volatility' || view === 'downside' || view === 'sharpe') && (
-        <div className="ad-sheet flex flex-col gap-4 mb-6">
+        <div className="artha-sheet flex flex-col gap-4 mb-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="text-xs text-[var(--ad-graphite)]">
               Computes live Std Dev, Downside Deviation, Sharpe &amp; Sortino ratios for the top 15 schemes matching your current Screener filter.
@@ -325,42 +368,42 @@ function ScreenerInner() {
               type="button"
               onClick={() => rankScreenerMetrics(view)}
               disabled={rankingLoading || results.length === 0}
-              className="ad-btn text-xs"
+              className="artha-btn text-xs"
             >
               {rankingLoading ? 'Computing Risk Rankings…' : `Run ${view.toUpperCase()} Ranking`}
             </button>
           </div>
 
-          {ranked.length > 0 && (
+          {sortedRanked.length > 0 && (
             <div className="overflow-x-auto">
               <table className="w-full text-xs">
                 <thead>
                   <tr className="border-b border-[var(--ad-rule)]">
-                    <th className="text-left py-2 pr-3 ad-eyebrow">#</th>
-                    <th className="text-left py-2 pr-3 ad-eyebrow">Scheme</th>
-                    <th className="text-right py-2 pr-3 ad-eyebrow">1Y</th>
-                    <th className="text-right py-2 pr-3 ad-eyebrow">3Y CAGR</th>
-                    <th className="text-right py-2 pr-3 ad-eyebrow">Std Dev</th>
-                    <th className="text-right py-2 pr-3 ad-eyebrow">Downside Dev</th>
-                    <th className="text-right py-2 pr-3 ad-eyebrow">Sharpe</th>
-                    <th className="text-right py-2 ad-eyebrow">MaxDD</th>
+                    <th className="text-left py-2 pr-3 artha-eyebrow">#</th>
+                    <SortableTh label="Scheme" columnKey="schemeName" sort={rankedSort} onSort={toggleRankedSort} className="pr-3" />
+                    <SortableTh label="1Y" columnKey="return1Y" sort={rankedSort} onSort={toggleRankedSort} align="right" className="pr-3" />
+                    <SortableTh label="3Y CAGR" columnKey="return3Y" sort={rankedSort} onSort={toggleRankedSort} align="right" className="pr-3" />
+                    <SortableTh label="Std Dev" columnKey="volatility" sort={rankedSort} onSort={toggleRankedSort} align="right" className="pr-3" />
+                    <SortableTh label="Downside Dev" columnKey="downside" sort={rankedSort} onSort={toggleRankedSort} align="right" className="pr-3" />
+                    <SortableTh label="Sharpe" columnKey="sharpeRatio" sort={rankedSort} onSort={toggleRankedSort} align="right" className="pr-3" />
+                    <SortableTh label="MaxDD" columnKey="maxDrawdownPct" sort={rankedSort} onSort={toggleRankedSort} align="right" />
                   </tr>
                 </thead>
                 <tbody>
-                  {ranked.map((r, i) => (
+                  {sortedRanked.map((r, i) => (
                     <tr key={r.schemeCode} className="border-b border-[var(--ad-rule)]/50">
-                      <td className="py-2 pr-3 ad-mono text-[var(--ad-muted)]">{i + 1}</td>
+                      <td className="py-2 pr-3 artha-mono text-[var(--ad-muted)]">{i + 1}</td>
                       <td className="py-2 pr-3 font-medium">{r.schemeName}</td>
-                      <td className="py-2 pr-3 text-right ad-num">{formatPct(r.return1Y, 1)}</td>
-                      <td className="py-2 pr-3 text-right ad-num">{formatPct(r.return3Y, 1)}</td>
-                      <td className="py-2 pr-3 text-right ad-num font-semibold text-[var(--ad-warning)]">
+                      <td className="py-2 pr-3 text-right artha-num">{formatPct(r.return1Y, 1)}</td>
+                      <td className="py-2 pr-3 text-right artha-num">{formatPct(r.return3Y, 1)}</td>
+                      <td className="py-2 pr-3 text-right artha-num font-semibold text-[var(--ad-warning)]">
                         {formatPct(r.volatility, 2)}
                       </td>
-                      <td className="py-2 pr-3 text-right ad-num">{formatPct(r.downside, 2)}</td>
-                      <td className="py-2 pr-3 text-right ad-num font-semibold text-[var(--ad-blue)]">
+                      <td className="py-2 pr-3 text-right artha-num">{formatPct(r.downside, 2)}</td>
+                      <td className="py-2 pr-3 text-right artha-num font-semibold text-[var(--ad-blue)]">
                         {r.sharpeRatio.toFixed(2)}
                       </td>
-                      <td className="py-2 text-right ad-num">{formatPct(r.maxDrawdownPct, 1)}</td>
+                      <td className="py-2 text-right artha-num">{formatPct(r.maxDrawdownPct, 1)}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -375,24 +418,24 @@ function ScreenerInner() {
           {loadingDossier && <SuspenseLoader label="Fetching scheme master info & NAV history…" />}
           {dossier && (
             <>
-              <div className="ad-sheet grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div className="artha-sheet grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div className="md:col-span-3 border-b border-[var(--ad-rule)] pb-3">
-                  <p className="ad-eyebrow text-[10px]">
+                  <p className="artha-eyebrow text-[10px]">
                     {dossier.meta.fund_house} · {dossier.meta.sif_code ?? `#${dossier.meta.scheme_code}`}
                   </p>
                   <h2 className="text-xl font-semibold mt-1">{dossier.meta.scheme_name}</h2>
                 </div>
-                <div className="ad-tile">
-                  <p className="ad-eyebrow text-[10px]">CATEGORY</p>
+                <div className="artha-tile">
+                  <p className="artha-eyebrow text-[10px]">CATEGORY</p>
                   <p className="text-sm font-medium mt-1">{dossier.meta.scheme_category}</p>
                 </div>
-                <div className="ad-tile">
-                  <p className="ad-eyebrow text-[10px]">ISIN GROWTH / IDCW</p>
-                  <p className="ad-mono text-xs mt-1">{dossier.meta.isin_growth ?? '—'}</p>
+                <div className="artha-tile">
+                  <p className="artha-eyebrow text-[10px]">ISIN GROWTH / IDCW</p>
+                  <p className="artha-mono text-xs mt-1">{dossier.meta.isin_growth ?? '—'}</p>
                 </div>
-                <div className="ad-tile">
-                  <p className="ad-eyebrow text-[10px]">LAUNCH DATE / MIN AMOUNT</p>
-                  <p className="ad-mono text-xs mt-1">
+                <div className="artha-tile">
+                  <p className="artha-eyebrow text-[10px]">LAUNCH DATE / MIN AMOUNT</p>
+                  <p className="artha-mono text-xs mt-1">
                     {dossier.meta.launch_date ?? '—'} · ₹{dossier.meta.min_investment ?? '5000'}
                   </p>
                 </div>
@@ -412,7 +455,7 @@ function ScreenerInner() {
             </>
           )}
           {!loadingDossier && !dossier && (
-            <div className="ad-sheet text-sm text-[var(--ad-muted)]">
+            <div className="artha-sheet text-sm text-[var(--ad-muted)]">
               Select any scheme from the Fund Screener tab and click &ldquo;Info Dossier&rdquo;.
             </div>
           )}
@@ -420,37 +463,42 @@ function ScreenerInner() {
       )}
 
       {view !== 'info' && (
-        <div className="ad-sheet overflow-x-auto">
+        <div className="artha-sheet overflow-x-auto">
+          <div className="flex items-center justify-between gap-2 mb-3">
+            <span className="artha-mono text-xs text-[var(--ad-muted)]" role="status" aria-live="polite">
+              Showing {sortedResults.length} scheme(s)
+            </span>
+          </div>
           {loading ? (
             <SuspenseLoader label="Loading full unified AMFI & SIF catalog…" />
           ) : (
             <table className="w-full text-xs">
               <thead>
                 <tr className="border-b border-[var(--ad-rule)]">
-                  <th className="text-left py-2 pr-3 ad-eyebrow">Code</th>
-                  <th className="text-left py-2 pr-3 ad-eyebrow">Scheme</th>
-                  <th className="text-left py-2 pr-3 ad-eyebrow">Category</th>
-                  <th className="text-right py-2 pr-3 ad-eyebrow">Latest NAV</th>
-                  <th className="text-right py-2 ad-eyebrow">Actions</th>
+                  <SortableTh label="Code" columnKey="schemeCode" sort={screenerSort} onSort={toggleScreenerSort} className="pr-3" />
+                  <SortableTh label="Scheme" columnKey="schemeName" sort={screenerSort} onSort={toggleScreenerSort} className="pr-3" />
+                  <SortableTh label="Category" columnKey="category" sort={screenerSort} onSort={toggleScreenerSort} className="pr-3" />
+                  <SortableTh label="Latest NAV" columnKey="latestNav" sort={screenerSort} onSort={toggleScreenerSort} align="right" className="pr-3" />
+                  <th className="text-right py-2 artha-eyebrow">Actions</th>
                 </tr>
               </thead>
-              <tbody>
-                {results.map((s) => (
-                  <tr key={s.schemeCode} className="border-b border-[var(--ad-rule)]/50">
-                    <td className="py-2 pr-3 ad-mono text-[var(--ad-muted)]">
+              <tbody {...screenerKbNav.tbodyProps}>
+                {sortedResults.map((s, idx) => (
+                  <tr key={s.schemeCode} {...screenerKbNav.getRowProps(idx)}>
+                    <td className="py-2 pr-3 artha-mono text-[var(--ad-muted)]">
                       {s.sifCode ?? `#${s.schemeCode}`}
                     </td>
                     <td className="py-2 pr-3">
                       <p className="font-medium text-[var(--ad-ink)]">{s.schemeName}</p>
-                      <p className="ad-mono text-[10px] text-[var(--ad-muted)]">
+                      <p className="artha-mono text-[10px] text-[var(--ad-muted)]">
                         {s.legalAmcName ?? s.amcName ?? '—'} {s.launchDate ? `· Launch ${s.launchDate}` : ''}
                       </p>
                     </td>
                     <td className="py-2 pr-3 text-[var(--ad-graphite)]">
-                      {s.segment === 'SIF' && <span className="ad-pill text-[10px] mr-1">SIF</span>}
+                      {s.segment === 'SIF' && <span className="artha-pill text-[10px] mr-1">SIF</span>}
                       {s.category ?? '—'}
                     </td>
-                    <td className="py-2 pr-3 text-right ad-num font-semibold text-[var(--ad-blue)]">
+                    <td className="py-2 pr-3 text-right artha-num font-semibold text-[var(--ad-blue)]">
                       {s.latestNav ? `₹${s.latestNav.toFixed(2)}` : '—'}
                     </td>
                     <td className="py-2 text-right">
@@ -458,13 +506,13 @@ function ScreenerInner() {
                         <button
                           type="button"
                           onClick={() => inspectFundDossier(s)}
-                          className="ad-btn-outline text-[11px] px-2.5"
+                          className="artha-btn-outline text-[11px] px-2.5"
                         >
                           Info Dossier
                         </button>
                         <Link
                           href={buildToolUrl('/quant-lab/backtest', s)}
-                          className="ad-btn-outline text-[11px] px-2.5"
+                          className="artha-btn-outline text-[11px] px-2.5"
                         >
                           Backtest
                         </Link>

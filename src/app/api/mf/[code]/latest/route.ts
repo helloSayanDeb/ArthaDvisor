@@ -1,12 +1,16 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { applyRateLimit } from '@/lib/rateLimit';
 
 export const runtime = 'nodejs';
 export const revalidate = 3600;
 
 export async function GET(
-  _req: NextRequest,
+  req: NextRequest,
   { params }: { params: Promise<{ code: string }> }
 ) {
+  const limited = applyRateLimit(req, { bucket: 'mf-latest', limit: 180 });
+  if (limited) return limited;
+
   const { code } = await params;
   if (!/^\d+$/.test(code)) {
     return NextResponse.json(

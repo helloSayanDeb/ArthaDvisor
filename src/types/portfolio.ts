@@ -42,8 +42,6 @@ export interface EncryptedVaultEnvelope {
   ciphertextBase64: string;
   pinProtected: boolean;
   saltBase64?: string;
-  /** Stored only when user skips optional PIN so same-tab refreshes persist until tab close or 6h idle */
-  ephemeralJwk?: JsonWebKey;
   lastActivityAt: number;
   expiresAt: number;
 }

@@ -17,8 +17,8 @@ const CALCS = [
 export default function CalculatorsPage() {
   return (
     <div className="p-5 sm:p-8 max-w-4xl mx-auto">
-      <p className="ad-eyebrow mb-1.5">(01) // PLANNING SUITE</p>
-      <h1 className="ad-display text-3xl sm:text-4xl mb-2">
+      <p className="artha-eyebrow mb-1.5">(01) // PLANNING SUITE</p>
+      <h1 className="artha-display text-3xl sm:text-4xl mb-2">
         <span className="text-[var(--ad-muted)]">Forward</span> Calculators
       </h1>
       <p className="text-sm text-[var(--ad-graphite)] mb-8">
@@ -29,7 +29,7 @@ export default function CalculatorsPage() {
           <Link
             key={c.href}
             href={c.href}
-            className="ad-sheet group hover:border-[var(--ad-blue)] transition-colors flex flex-col gap-3"
+            className="artha-sheet group hover:border-[var(--ad-blue)] transition-colors flex flex-col gap-3"
           >
             <div className="w-10 h-10 rounded-lg bg-[var(--ad-blue-soft)] text-[var(--ad-blue)] flex items-center justify-center">
               <Reicon icon={Calculator} size={20} />

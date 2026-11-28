@@ -1,11 +1,15 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { AMC_AND_SIF_DIRECTORY } from '@/lib/mf/amcDirectory';
 import { getUnifiedCatalog, searchUnifiedCatalog } from '@/lib/mf/catalog';
+import { applyRateLimit } from '@/lib/rateLimit';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 export async function GET(req: NextRequest) {
+  const limited = applyRateLimit(req, { bucket: 'mf-catalog', limit: 180 });
+  if (limited) return limited;
+
   const sp = req.nextUrl.searchParams;
   const q = sp.get('q')?.trim() ?? '';
   const plan = sp.get('plan') ?? 'all';

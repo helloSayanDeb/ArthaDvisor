@@ -1,17 +1,20 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ChangeEvent } from 'react';
 import {
   AlertTriangle,
   CheckCircle,
   ChevronLeft,
   ChevronRight,
+  Download,
   InfoCircle,
   Plus,
   Trash,
+  Upload,
 } from 'reicon-react';
 import { BlueprintChartFrame } from '@/components/BlueprintChartFrame';
 import { BlueprintDatePicker } from '@/components/BlueprintDatePicker';
+import { MetricTooltip } from '@/components/MetricTooltip';
 import { NumericInput } from '@/components/NumericInput';
 import { BlueprintSelect } from '@/components/BlueprintSelect';
 import { BlueprintCheckbox } from '@/components/BlueprintCheckbox';
@@ -23,6 +26,7 @@ import {
 } from '@/features/reports';
 import { simulateDiversifiedSwpPortfolio } from '@/lib/finance/taxEngine';
 import { formatDateIn, formatInr, formatInrCompact, formatPct } from '@/lib/formatters';
+import { parseSwpScenarioJson, serializeSwpScenario } from '@/lib/swpScenario';
 import type {
   AssetClass,
   BucketAllocation,
@@ -124,6 +128,41 @@ export function DiversificationSwpWorkspace() {
   const [input, setInput] = useState<DiversificationSimInput>(PRESETS.retiree4Bucket);
   const [detailTab, setDetailTab] = useState<DetailTab>('portfolio');
   const [swpYear, setSwpYear] = useState(1);
+  const [scenarioNotice, setScenarioNotice] = useState<{ kind: 'ok' | 'err'; text: string } | null>(
+    null,
+  );
+
+  function handleExportScenario() {
+    const json = serializeSwpScenario(input);
+    const blob = new Blob([json], { type: 'application/json;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `arthadvisor-swp-scenario-${input.startDate}.json`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    setScenarioNotice({ kind: 'ok', text: 'Exported SWP scenario JSON.' });
+  }
+
+  async function handleImportScenario(e: ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const loaded = parseSwpScenarioJson(text);
+      setInput(loaded);
+      setSwpYear(1);
+      setScenarioNotice({ kind: 'ok', text: `Loaded scenario from ${file.name}.` });
+    } catch (err) {
+      setScenarioNotice({
+        kind: 'err',
+        text: err instanceof Error ? err.message : 'Failed to import scenario JSON.',
+      });
+    }
+  }
 
   const dateInvalid = input.swpStartDate < input.startDate;
   const totalAllocationPct = input.buckets.reduce((s, b) => s + b.allocationPct, 0);
@@ -191,8 +230,8 @@ export function DiversificationSwpWorkspace() {
       {/* Page Header */}
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6">
         <div>
-          <p className="ad-eyebrow mb-1.5">(04) // MULTI-BUCKET FIFO TAX &amp; SWP SIMULATOR</p>
-          <h1 className="ad-display text-3xl sm:text-4xl">
+          <p className="artha-eyebrow mb-1.5">(04) // MULTI-BUCKET FIFO TAX &amp; SWP SIMULATOR</p>
+          <h1 className="artha-display text-3xl sm:text-4xl">
             <span className="text-[var(--ad-muted)]">Tax-Aware</span> Diversification &amp; SWP
           </h1>
           <p className="text-sm text-[var(--ad-graphite)] mt-1.5 max-w-2xl">
@@ -202,14 +241,14 @@ export function DiversificationSwpWorkspace() {
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 ad-no-print">
+        <div className="flex flex-wrap items-center gap-2 artha-no-print">
           <button
             type="button"
             onClick={() => {
               setInput(PRESETS.retiree4Bucket);
               setSwpYear(1);
             }}
-            className="ad-chip text-xs"
+            className="artha-chip text-xs"
           >
             Preset: 4-Bucket Retiree
           </button>
@@ -219,21 +258,49 @@ export function DiversificationSwpWorkspace() {
               setInput(PRESETS.classic6040);
               setSwpYear(1);
             }}
-            className="ad-chip text-xs"
+            className="artha-chip text-xs"
           >
             Preset: Classic 60/40
           </button>
+          <button type="button" onClick={handleExportScenario} className="artha-btn-outline text-xs">
+            <Reicon icon={Download} size={14} />
+            Export Scenario
+          </button>
+          <label className="artha-btn-outline text-xs cursor-pointer">
+            <Reicon icon={Upload} size={14} />
+            Import Scenario
+            <input
+              type="file"
+              accept=".json,application/json"
+              onChange={handleImportScenario}
+              className="artha-sr"
+            />
+          </label>
           <PrintDossierButton />
         </div>
       </div>
+
+      {scenarioNotice && (
+        <div
+          role="status"
+          aria-live="polite"
+          className={`artha-no-print mb-5 text-xs px-3 py-2 rounded border ${
+            scenarioNotice.kind === 'err'
+              ? 'bg-[var(--ad-critical-soft)] text-[var(--ad-critical)] border-[var(--ad-critical)]/25'
+              : 'bg-[var(--ad-positive-soft)] text-[var(--ad-positive)] border-[var(--ad-positive)]/25'
+          }`}
+        >
+          {scenarioNotice.text}
+        </div>
+      )}
 
       {/* Main Grid: Configuration (Left) + Analytics (Right) */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 mb-8">
         {/* Left Config Panel */}
         <div className="xl:col-span-5 flex flex-col gap-5">
           {/* Core Parameters */}
-          <div className="ad-sheet flex flex-col gap-4">
-            <h2 className="ad-eyebrow">1. CORPUS &amp; DEFERRAL DATES</h2>
+          <div className="artha-sheet flex flex-col gap-4">
+            <h2 className="artha-eyebrow">1. CORPUS &amp; DEFERRAL DATES</h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="flex flex-col gap-1">
                 <span className="text-xs font-medium text-[var(--ad-graphite)]">Investment Start</span>
@@ -268,7 +335,7 @@ export function DiversificationSwpWorkspace() {
                   onValueChange={(v) =>
                     setInput((p) => ({ ...p, initialAmount: Math.max(0, v) }))
                   }
-                  className="ad-input"
+                  className="artha-input"
                 />
               </label>
               <label className="flex flex-col gap-1">
@@ -284,23 +351,23 @@ export function DiversificationSwpWorkspace() {
                       simulationYears: Math.max(1, Math.min(40, v)),
                     }))
                   }
-                  className="ad-input"
+                  className="artha-input"
                 />
               </label>
             </div>
           </div>
 
           {/* Multi-Bucket Allocation */}
-          <div className="ad-sheet flex flex-col gap-3">
+          <div className="artha-sheet flex flex-col gap-3">
             <div className="flex items-center justify-between gap-2">
               <div>
-                <h2 className="ad-eyebrow">2. ASSET BUCKETS</h2>
-                <p className="ad-mono text-[11px] text-[var(--ad-muted)]">
+                <h2 className="artha-eyebrow">2. ASSET BUCKETS</h2>
+                <p className="artha-mono text-[11px] text-[var(--ad-muted)]">
                   Allocation Sum: {totalAllocationPct.toFixed(0)}%{' '}
                   {Math.abs(totalAllocationPct - 100) > 0.1 && '(auto-normalized to 100%)'}
                 </p>
               </div>
-              <button type="button" onClick={addBucket} className="ad-btn-outline text-xs px-3 ad-no-print">
+              <button type="button" onClick={addBucket} className="artha-btn-outline text-xs px-3 shrink-0 whitespace-nowrap artha-no-print">
                 <Reicon icon={Plus} size={14} />
                 Add Bucket
               </button>
@@ -308,20 +375,20 @@ export function DiversificationSwpWorkspace() {
 
             <div className="space-y-3">
               {input.buckets.map((bucket) => (
-                <div key={bucket.id} className="ad-tile p-3 space-y-2.5">
+                <div key={bucket.id} className="artha-tile p-3 space-y-2.5">
                   <div className="flex items-center gap-2">
                     <input
                       type="text"
                       value={bucket.label}
                       onChange={(e) => updateBucket(bucket.id, { label: e.target.value })}
                       aria-label="Bucket label"
-                      className="ad-input text-xs py-1.5 flex-1 bg-[var(--ad-sheet)]"
+                      className="artha-input text-xs py-1.5 flex-1 bg-[var(--ad-sheet)]"
                     />
                     {input.buckets.length > 1 && (
                       <button
                         type="button"
                         onClick={() => removeBucket(bucket.id)}
-                        className="ad-circ text-[var(--ad-muted)] hover:text-[var(--ad-critical)] ad-no-print"
+                        className="artha-circ text-[var(--ad-muted)] hover:text-[var(--ad-critical)] artha-no-print"
                         aria-label={`Remove ${bucket.label}`}
                       >
                         <Reicon icon={Trash} size={14} />
@@ -342,7 +409,7 @@ export function DiversificationSwpWorkspace() {
                       />
                     </div>
                     <label className="sm:col-span-3 flex flex-col gap-0.5">
-                      <span className="ad-mono text-[10px] text-[var(--ad-muted)]">Weight %</span>
+                      <span className="artha-mono text-[10px] text-[var(--ad-muted)]">Weight %</span>
                       <NumericInput
                         min={0}
                         max={100}
@@ -352,11 +419,11 @@ export function DiversificationSwpWorkspace() {
                             allocationPct: Math.max(0, v),
                           })
                         }
-                        className="ad-input text-xs bg-[var(--ad-sheet)]"
+                        className="artha-input text-xs bg-[var(--ad-sheet)]"
                       />
                     </label>
                     <label className="sm:col-span-3 flex flex-col gap-0.5">
-                      <span className="ad-mono text-[10px] text-[var(--ad-muted)]">Return %</span>
+                      <span className="artha-mono text-[10px] text-[var(--ad-muted)]">Return %</span>
                       <NumericInput
                         min={-10}
                         max={30}
@@ -367,7 +434,7 @@ export function DiversificationSwpWorkspace() {
                             expectedReturnPct: v,
                           })
                         }
-                        className="ad-input text-xs bg-[var(--ad-sheet)]"
+                        className="artha-input text-xs bg-[var(--ad-sheet)]"
                       />
                     </label>
                   </div>
@@ -387,8 +454,8 @@ export function DiversificationSwpWorkspace() {
           </div>
 
           {/* SWP & Tax Rules */}
-          <div className="ad-sheet flex flex-col gap-4">
-            <h2 className="ad-eyebrow">3. SWP, REBALANCING &amp; TAX PROFILE</h2>
+          <div className="artha-sheet flex flex-col gap-4">
+            <h2 className="artha-eyebrow">3. SWP, REBALANCING &amp; TAX PROFILE</h2>
 
             <BlueprintCheckbox
               checked={input.enableSwp}
@@ -412,7 +479,7 @@ export function DiversificationSwpWorkspace() {
                         initialMonthlySwp: Math.max(0, v),
                       }))
                     }
-                    className="ad-input"
+                    className="artha-input"
                   />
                 </label>
                 <label className="flex flex-col gap-1">
@@ -430,7 +497,7 @@ export function DiversificationSwpWorkspace() {
                         annualSwpIncreasePct: Math.max(0, v),
                       }))
                     }
-                    className="ad-input"
+                    className="artha-input"
                   />
                 </label>
                 <div className="sm:col-span-2 flex flex-col gap-1">
@@ -497,7 +564,7 @@ export function DiversificationSwpWorkspace() {
                       equityLtcgExemptionInr: Math.max(0, v),
                     }))
                   }
-                  className="ad-input"
+                  className="artha-input"
                 />
               </label>
             </div>
@@ -540,39 +607,45 @@ export function DiversificationSwpWorkspace() {
         <div className="xl:col-span-7 flex flex-col gap-6">
           {/* 4 Summary Cards */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            <div className="ad-sheet">
-              <p className="ad-eyebrow text-[10px]">FINAL PORTFOLIO</p>
-              <p className="ad-num text-xl font-semibold text-[var(--ad-blue)] mt-1">
+            <div className="artha-sheet">
+              <p className="artha-eyebrow text-[10px]">FINAL PORTFOLIO</p>
+              <p className="artha-num text-xl font-semibold text-[var(--ad-blue)] mt-1">
                 {formatInrCompact(result.finalPortfolioValue)}
               </p>
-              <p className="ad-mono text-[10px] text-[var(--ad-muted)] mt-0.5">
+              <p className="artha-mono text-[10px] text-[var(--ad-muted)] mt-0.5">
                 {formatInr(result.finalPortfolioValue)}
               </p>
             </div>
-            <div className="ad-sheet">
-              <p className="ad-eyebrow text-[10px]">TOTAL SWP DRAWN</p>
-              <p className="ad-num text-xl font-semibold mt-1">
+            <div className="artha-sheet">
+              <p className="artha-eyebrow text-[10px]">TOTAL SWP DRAWN</p>
+              <p className="artha-num text-xl font-semibold mt-1">
                 {formatInrCompact(result.totalSwpWithdrawn)}
               </p>
-              <p className="ad-mono text-[10px] text-[var(--ad-muted)] mt-0.5">
+              <p className="artha-mono text-[10px] text-[var(--ad-muted)] mt-0.5">
                 {result.swpDepleted ? 'Depleted early' : 'Sustained'}
               </p>
             </div>
-            <div className="ad-sheet">
-              <p className="ad-eyebrow text-[10px]">TOTAL TAXES PAID</p>
-              <p className="ad-num text-xl font-semibold text-[var(--ad-warning)] mt-1">
+            <div className="artha-sheet">
+              <p className="artha-eyebrow text-[10px]">TOTAL TAXES PAID</p>
+              <p className="artha-num text-xl font-semibold text-[var(--ad-warning)] mt-1">
                 {formatInrCompact(result.totalTaxesPaid)}
               </p>
-              <p className="ad-mono text-[10px] text-[var(--ad-muted)] mt-0.5">
+              <p className="artha-mono text-[10px] text-[var(--ad-muted)] mt-0.5">
                 Gains: {formatInrCompact(result.totalCapitalGains)}
               </p>
             </div>
-            <div className="ad-sheet">
-              <p className="ad-eyebrow text-[10px] tracking-[0.09em] whitespace-nowrap">NET AFTER-TAX WEALTH</p>
-              <p className="ad-num text-xl font-semibold text-[var(--ad-positive)] mt-1">
+            <div className="artha-sheet">
+              <p className="artha-eyebrow text-[10px] tracking-[0.08em] leading-tight flex items-center gap-1 flex-wrap">
+                <span>NET AFTER-TAX WEALTH</span>
+                <MetricTooltip
+                  term="Net After-Tax Wealth"
+                  description="Closing portfolio value adjusted for capital gains tax liability (Equity Sec 112A 12.5% LTCG / 20% STCG + Debt slab tax + 4% Cess)."
+                />
+              </p>
+              <p className="artha-num text-xl font-semibold text-[var(--ad-positive)] mt-1">
                 {formatInrCompact(result.netAfterTaxWealth)}
               </p>
-              <p className="ad-mono text-[10px] text-[var(--ad-muted)] mt-0.5">
+              <p className="artha-mono text-[10px] text-[var(--ad-muted)] mt-0.5">
                 {(input.taxPaymentMode ?? 'external_cash') === 'from_portfolio'
                   ? 'Post Annual Tax Settlement'
                   : 'Ending − External Taxes'}
@@ -595,8 +668,8 @@ export function DiversificationSwpWorkspace() {
           />
 
           {/* 3-Tab Breakdown Tables */}
-          <div className="ad-sheet">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--ad-rule)] pb-3 mb-4 ad-no-print">
+          <div className="artha-sheet">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--ad-rule)] pb-3 mb-4 artha-no-print">
               <div className="flex flex-wrap gap-2" role="tablist">
                 {(
                   [
@@ -612,7 +685,7 @@ export function DiversificationSwpWorkspace() {
                     role="tab"
                     aria-selected={detailTab === t.id}
                     onClick={() => setDetailTab(t.id)}
-                    className={`ad-chip text-xs ${detailTab === t.id ? 'active' : ''}`}
+                    className={`artha-chip text-xs ${detailTab === t.id ? 'active' : ''}`}
                   >
                     {t.label}
                   </button>
@@ -671,29 +744,29 @@ export function DiversificationSwpWorkspace() {
                 <table className="w-full text-xs">
                   <thead>
                     <tr className="border-b border-[var(--ad-rule)]">
-                      <th className="text-left py-2 pr-3 ad-eyebrow">Year</th>
-                      <th className="text-right py-2 pr-3 ad-eyebrow">Debt</th>
-                      <th className="text-right py-2 pr-3 ad-eyebrow">Equity</th>
-                      <th className="text-right py-2 pr-3 ad-eyebrow">Other</th>
-                      <th className="text-right py-2 pr-3 ad-eyebrow">Annual SWP</th>
-                      <th className="text-right py-2 pr-3 ad-eyebrow">Tax</th>
-                      <th className="text-right py-2 ad-eyebrow">Gross Balance</th>
+                      <th className="text-left py-2 pr-3 artha-eyebrow">Year</th>
+                      <th className="text-right py-2 pr-3 artha-eyebrow">Debt</th>
+                      <th className="text-right py-2 pr-3 artha-eyebrow">Equity</th>
+                      <th className="text-right py-2 pr-3 artha-eyebrow">Other</th>
+                      <th className="text-right py-2 pr-3 artha-eyebrow">Annual SWP</th>
+                      <th className="text-right py-2 pr-3 artha-eyebrow">Tax</th>
+                      <th className="text-right py-2 artha-eyebrow">Gross Balance</th>
                     </tr>
                   </thead>
                   <tbody>
                     {result.yearlyRows.map((row) => (
                       <tr key={row.year} className="border-b border-[var(--ad-rule)]/50">
-                        <td className="py-2 pr-3 ad-mono">
+                        <td className="py-2 pr-3 artha-mono">
                           Y{row.year} <span className="text-[var(--ad-muted)]">({row.calendarEndDate})</span>
                         </td>
-                        <td className="py-2 pr-3 text-right ad-num">{formatInr(row.debtTotal)}</td>
-                        <td className="py-2 pr-3 text-right ad-num">{formatInr(row.equityTotal)}</td>
-                        <td className="py-2 pr-3 text-right ad-num">{formatInr(row.otherTotal)}</td>
-                        <td className="py-2 pr-3 text-right ad-num">{formatInr(row.annualSwp)}</td>
-                        <td className="py-2 pr-3 text-right ad-num text-[var(--ad-warning)]">
+                        <td className="py-2 pr-3 text-right artha-num">{formatInr(row.debtTotal)}</td>
+                        <td className="py-2 pr-3 text-right artha-num">{formatInr(row.equityTotal)}</td>
+                        <td className="py-2 pr-3 text-right artha-num">{formatInr(row.otherTotal)}</td>
+                        <td className="py-2 pr-3 text-right artha-num">{formatInr(row.annualSwp)}</td>
+                        <td className="py-2 pr-3 text-right artha-num text-[var(--ad-warning)]">
                           {formatInr(row.annualTax)}
                         </td>
-                        <td className="py-2 text-right ad-num font-semibold text-[var(--ad-blue)]">
+                        <td className="py-2 text-right artha-num font-semibold text-[var(--ad-blue)]">
                           {formatInr(row.grossPortfolioValue)}
                         </td>
                       </tr>
@@ -713,29 +786,29 @@ export function DiversificationSwpWorkspace() {
                   <table className="w-full text-xs">
                     <thead>
                       <tr className="border-b border-[var(--ad-rule)]">
-                        <th className="text-left py-2 pr-3 ad-eyebrow">Financial Year</th>
-                        <th className="text-right py-2 pr-3 ad-eyebrow">Withdrawals</th>
-                        <th className="text-right py-2 pr-3 ad-eyebrow">Gains</th>
-                        <th className="text-right py-2 pr-3 ad-eyebrow">112A Exempt</th>
-                        <th className="text-right py-2 pr-3 ad-eyebrow">LTCG Tax</th>
-                        <th className="text-right py-2 pr-3 ad-eyebrow">STCG Tax</th>
-                        <th className="text-right py-2 pr-3 ad-eyebrow">Slab Tax</th>
-                        <th className="text-right py-2 ad-eyebrow">Total Tax</th>
+                        <th className="text-left py-2 pr-3 artha-eyebrow">Financial Year</th>
+                        <th className="text-right py-2 pr-3 artha-eyebrow">Withdrawals</th>
+                        <th className="text-right py-2 pr-3 artha-eyebrow">Gains</th>
+                        <th className="text-right py-2 pr-3 artha-eyebrow">112A Exempt</th>
+                        <th className="text-right py-2 pr-3 artha-eyebrow">LTCG Tax</th>
+                        <th className="text-right py-2 pr-3 artha-eyebrow">STCG Tax</th>
+                        <th className="text-right py-2 pr-3 artha-eyebrow">Slab Tax</th>
+                        <th className="text-right py-2 artha-eyebrow">Total Tax</th>
                       </tr>
                     </thead>
                     <tbody>
                       {result.fyTaxRows.map((row) => (
                         <tr key={row.financialYear} className="border-b border-[var(--ad-rule)]/50">
-                          <td className="py-2 pr-3 ad-mono font-medium">{row.financialYear}</td>
-                          <td className="py-2 pr-3 text-right ad-num">{formatInr(row.totalWithdrawals)}</td>
-                          <td className="py-2 pr-3 text-right ad-num">{formatInr(row.totalCapitalGains)}</td>
-                          <td className="py-2 pr-3 text-right ad-num text-[var(--ad-positive)]">
+                          <td className="py-2 pr-3 artha-mono font-medium">{row.financialYear}</td>
+                          <td className="py-2 pr-3 text-right artha-num">{formatInr(row.totalWithdrawals)}</td>
+                          <td className="py-2 pr-3 text-right artha-num">{formatInr(row.totalCapitalGains)}</td>
+                          <td className="py-2 pr-3 text-right artha-num text-[var(--ad-positive)]">
                             {formatInr(row.ltcgExemptionUsed)}
                           </td>
-                          <td className="py-2 pr-3 text-right ad-num">{formatInr(row.ltcgTax)}</td>
-                          <td className="py-2 pr-3 text-right ad-num">{formatInr(row.stcgTax)}</td>
-                          <td className="py-2 pr-3 text-right ad-num">{formatInr(row.slabTax)}</td>
-                          <td className="py-2 text-right ad-num font-semibold text-[var(--ad-warning)]">
+                          <td className="py-2 pr-3 text-right artha-num">{formatInr(row.ltcgTax)}</td>
+                          <td className="py-2 pr-3 text-right artha-num">{formatInr(row.stcgTax)}</td>
+                          <td className="py-2 pr-3 text-right artha-num">{formatInr(row.slabTax)}</td>
+                          <td className="py-2 text-right artha-num font-semibold text-[var(--ad-warning)]">
                             {formatInr(row.totalTax)}
                           </td>
                         </tr>
@@ -749,15 +822,15 @@ export function DiversificationSwpWorkspace() {
             {detailTab === 'swp' && (
               <div>
                 <div className="flex items-center justify-between gap-3 mb-3 flex-wrap">
-                  <span className="ad-mono text-xs font-medium">
+                  <span className="artha-mono text-xs font-medium">
                     SWP SCHEDULE: YEAR {clampedSwpYear} / {input.simulationYears}
                   </span>
-                  <div className="flex items-center gap-2 ad-no-print">
+                  <div className="flex items-center gap-2 artha-no-print">
                     <button
                       type="button"
                       disabled={clampedSwpYear <= 1}
                       onClick={() => setSwpYear((y) => Math.max(1, y - 1))}
-                      className="ad-btn-outline text-xs px-3"
+                      className="artha-btn-outline text-xs px-3"
                     >
                       <Reicon icon={ChevronLeft} size={14} />
                       Prev Year
@@ -766,7 +839,7 @@ export function DiversificationSwpWorkspace() {
                       type="button"
                       disabled={clampedSwpYear >= input.simulationYears}
                       onClick={() => setSwpYear((y) => Math.min(input.simulationYears, y + 1))}
-                      className="ad-btn-outline text-xs px-3"
+                      className="artha-btn-outline text-xs px-3"
                     >
                       Next Year
                       <Reicon icon={ChevronRight} size={14} />
@@ -783,27 +856,27 @@ export function DiversificationSwpWorkspace() {
                     <table className="w-full text-xs">
                       <thead>
                         <tr className="border-b border-[var(--ad-rule)]">
-                          <th className="text-left py-2 pr-3 ad-eyebrow">Date</th>
-                          <th className="text-left py-2 pr-3 ad-eyebrow">Bucket</th>
-                          <th className="text-right py-2 pr-3 ad-eyebrow">Amount</th>
-                          <th className="text-right py-2 pr-3 ad-eyebrow">Holding</th>
-                          <th className="text-left py-2 pr-3 ad-eyebrow">Rule</th>
-                          <th className="text-right py-2 pr-3 ad-eyebrow">Gains</th>
-                          <th className="text-right py-2 ad-eyebrow">Tax</th>
+                          <th className="text-left py-2 pr-3 artha-eyebrow">Date</th>
+                          <th className="text-left py-2 pr-3 artha-eyebrow">Bucket</th>
+                          <th className="text-right py-2 pr-3 artha-eyebrow">Amount</th>
+                          <th className="text-right py-2 pr-3 artha-eyebrow">Holding</th>
+                          <th className="text-left py-2 pr-3 artha-eyebrow">Rule</th>
+                          <th className="text-right py-2 pr-3 artha-eyebrow">Gains</th>
+                          <th className="text-right py-2 artha-eyebrow">Tax</th>
                         </tr>
                       </thead>
                       <tbody>
                         {currentYearSwpRows.map((row, idx) => (
                           <tr key={`${row.date}-${row.bucketLabel}-${idx}`} className="border-b border-[var(--ad-rule)]/50">
-                            <td className="py-2 pr-3 ad-mono">{formatDateIn(row.date)}</td>
+                            <td className="py-2 pr-3 artha-mono">{formatDateIn(row.date)}</td>
                             <td className="py-2 pr-3">{row.bucketLabel}</td>
-                            <td className="py-2 pr-3 text-right ad-num">{formatInr(row.amount)}</td>
-                            <td className="py-2 pr-3 text-right ad-mono">{row.holdingMonths}m</td>
+                            <td className="py-2 pr-3 text-right artha-num">{formatInr(row.amount)}</td>
+                            <td className="py-2 pr-3 text-right artha-mono">{row.holdingMonths}m</td>
                             <td className="py-2 pr-3">
-                              <span className="ad-pill text-[10px]">{row.taxCategory}</span>
+                              <span className="artha-pill text-[10px]">{row.taxCategory}</span>
                             </td>
-                            <td className="py-2 pr-3 text-right ad-num">{formatInr(row.capitalGains)}</td>
-                            <td className="py-2 text-right ad-num">
+                            <td className="py-2 pr-3 text-right artha-num">{formatInr(row.capitalGains)}</td>
+                            <td className="py-2 text-right artha-num">
                               {formatInr(row.taxAmount)} ({formatPct(row.taxRatePct, 1)})
                             </td>
                           </tr>
@@ -825,30 +898,30 @@ export function DiversificationSwpWorkspace() {
                   <table className="w-full text-xs">
                     <thead>
                       <tr className="border-b border-[var(--ad-rule)]">
-                        <th className="text-left py-2 pr-3 ad-eyebrow">Bucket</th>
-                        <th className="text-left py-2 pr-3 ad-eyebrow">Purchase Date</th>
-                        <th className="text-right py-2 pr-3 ad-eyebrow">Units</th>
-                        <th className="text-right py-2 pr-3 ad-eyebrow">Cost NAV</th>
-                        <th className="text-right py-2 pr-3 ad-eyebrow">End Value</th>
-                        <th className="text-right py-2 pr-3 ad-eyebrow">Unrealized Gain</th>
-                        <th className="text-right py-2 pr-3 ad-eyebrow">Age</th>
-                        <th className="text-left py-2 ad-eyebrow">Tax Rule</th>
+                        <th className="text-left py-2 pr-3 artha-eyebrow">Bucket</th>
+                        <th className="text-left py-2 pr-3 artha-eyebrow">Purchase Date</th>
+                        <th className="text-right py-2 pr-3 artha-eyebrow">Units</th>
+                        <th className="text-right py-2 pr-3 artha-eyebrow">Cost NAV</th>
+                        <th className="text-right py-2 pr-3 artha-eyebrow">End Value</th>
+                        <th className="text-right py-2 pr-3 artha-eyebrow">Unrealized Gain</th>
+                        <th className="text-right py-2 pr-3 artha-eyebrow">Age</th>
+                        <th className="text-left py-2 artha-eyebrow">Tax Rule</th>
                       </tr>
                     </thead>
                     <tbody>
                       {(result.endingLots ?? []).map((lot, idx) => (
                         <tr key={`${lot.bucketId}-${lot.purchaseDate}-${idx}`} className="border-b border-[var(--ad-rule)]/50">
                           <td className="py-2 pr-3 font-medium">{lot.bucketLabel}</td>
-                          <td className="py-2 pr-3 ad-mono">{formatDateIn(lot.purchaseDate)}</td>
-                          <td className="py-2 pr-3 text-right ad-num">{lot.units.toFixed(2)}</td>
-                          <td className="py-2 pr-3 text-right ad-num">₹{lot.costPerUnit.toFixed(2)}</td>
-                          <td className="py-2 pr-3 text-right ad-num">{formatInr(lot.currentValue)}</td>
-                          <td className="py-2 pr-3 text-right ad-num text-[var(--ad-positive)]">
+                          <td className="py-2 pr-3 artha-mono">{formatDateIn(lot.purchaseDate)}</td>
+                          <td className="py-2 pr-3 text-right artha-num">{lot.units.toFixed(2)}</td>
+                          <td className="py-2 pr-3 text-right artha-num">₹{lot.costPerUnit.toFixed(2)}</td>
+                          <td className="py-2 pr-3 text-right artha-num">{formatInr(lot.currentValue)}</td>
+                          <td className="py-2 pr-3 text-right artha-num text-[var(--ad-positive)]">
                             {formatInr(lot.unrealizedGain)}
                           </td>
-                          <td className="py-2 pr-3 text-right ad-mono">{lot.holdingMonths}m</td>
+                          <td className="py-2 pr-3 text-right artha-mono">{lot.holdingMonths}m</td>
                           <td className="py-2">
-                            <span className="ad-pill text-[10px]">{lot.taxStatus}</span>
+                            <span className="artha-pill text-[10px]">{lot.taxStatus}</span>
                           </td>
                         </tr>
                       ))}
@@ -860,8 +933,8 @@ export function DiversificationSwpWorkspace() {
           </div>
 
           {/* Local Portfolio Auditor */}
-          <div className="ad-sheet">
-            <p className="ad-eyebrow mb-2">DETERMINISTIC PORTFOLIO &amp; TAX AUDITOR</p>
+          <div className="artha-sheet">
+            <p className="artha-eyebrow mb-2">DETERMINISTIC PORTFOLIO &amp; TAX AUDITOR</p>
             <div className="space-y-2.5">
               {result.auditFindings.map((f) => {
                 const badgeClass =
@@ -881,16 +954,16 @@ export function DiversificationSwpWorkspace() {
                       : InfoCircle;
 
                 return (
-                  <div key={f.id} className="ad-tile p-3 flex items-start gap-3">
+                  <div key={f.id} className="artha-tile p-3 flex items-start gap-3">
                     <div className={`p-1.5 rounded border shrink-0 ${badgeClass}`}>
                       <Reicon icon={Icon} size={16} />
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className={`ad-pill text-[10px] ${badgeClass}`}>{f.severity}</span>
+                        <span className={`artha-pill text-[10px] ${badgeClass}`}>{f.severity}</span>
                         <span className="font-medium text-xs">{f.title}</span>
                         {f.metricLabel && (
-                          <span className="ad-mono text-[11px] text-[var(--ad-blue)] ml-auto">
+                          <span className="artha-mono text-[11px] text-[var(--ad-blue)] ml-auto">
                             {f.metricLabel}
                           </span>
                         )}
@@ -907,8 +980,8 @@ export function DiversificationSwpWorkspace() {
           </div>
 
           {/* Tax Compliance Reference */}
-          <div className="ad-tile text-xs text-[var(--ad-graphite)] space-y-1">
-            <p className="ad-eyebrow text-[10px]">INDIAN CAPITAL GAINS COMPLIANCE NOTES</p>
+          <div className="artha-tile text-xs text-[var(--ad-graphite)] space-y-1">
+            <p className="artha-eyebrow text-[10px]">INDIAN CAPITAL GAINS COMPLIANCE NOTES</p>
             <p>
               • <strong>Equity (≥65%):</strong> 20% STCG (≤12m) · 12.5% LTCG (&gt;12m) with ₹1.25L/FY
               Section 112A exemption.
@@ -926,18 +999,18 @@ export function DiversificationSwpWorkspace() {
       </div>
 
       {/* Full Architectural Print Dossier */}
-      <div className="ad-print-only mt-8 pt-6 border-t border-[var(--ad-rule)]">
-        <p className="ad-eyebrow text-[10px] mb-2">SIMULATION PARAMETERS</p>
+      <div className="artha-print-only artha-print-break mt-8 pt-6 border-t border-[var(--ad-rule)]">
+        <p className="artha-eyebrow text-[10px] mb-2">SIMULATION PARAMETERS</p>
         <div className="grid grid-cols-3 gap-3 text-xs mb-6">
-          <div>Final Portfolio: <strong className="ad-num">{formatInrCompact(result.finalPortfolioValue)}</strong></div>
-          <div>Horizon: <strong className="ad-num">{result.yearlyRows.length} yrs</strong></div>
-          <div>Total SWP: <strong className="ad-num">{input.enableSwp ? formatInrCompact(result.totalSwpWithdrawn) : 'Disabled'}</strong></div>
+          <div>Final Portfolio: <strong className="artha-num">{formatInrCompact(result.finalPortfolioValue)}</strong></div>
+          <div>Horizon: <strong className="artha-num">{result.yearlyRows.length} yrs</strong></div>
+          <div>Total SWP: <strong className="artha-num">{input.enableSwp ? formatInrCompact(result.totalSwpWithdrawn) : 'Disabled'}</strong></div>
           <div>Annual Rebalance: <strong>{input.annualRebalance ? 'Yes' : 'No'}</strong></div>
-          <div>Total Tax Paid: <strong className="ad-num">{formatInrCompact(result.totalTaxesPaid)}</strong></div>
+          <div>Total Tax Paid: <strong className="artha-num">{formatInrCompact(result.totalTaxesPaid)}</strong></div>
           <div>4% Cess: <strong>{input.includeCess ? 'Included' : 'Excluded'}</strong></div>
         </div>
 
-        <p className="ad-eyebrow text-[10px] mb-2">COMPLETE YEAR-BY-YEAR SCHEDULE (YEAR 1–{result.yearlyRows.length})</p>
+        <p className="artha-eyebrow text-[10px] mb-2">COMPLETE YEAR-BY-YEAR SCHEDULE (YEAR 1–{result.yearlyRows.length})</p>
         <table className="w-full text-[11px] border-collapse">
           <thead>
             <tr className="border-b border-[var(--ad-rule)]">
@@ -952,12 +1025,12 @@ export function DiversificationSwpWorkspace() {
           <tbody>
             {result.yearlyRows.map((row) => (
               <tr key={row.year} className="border-b border-[var(--ad-rule)]/50">
-                <td className="py-1 pr-2 ad-mono">Y{row.year} ({row.calendarEndDate})</td>
-                <td className="py-1 pr-2 text-right ad-num">{formatInrCompact(row.debtTotal)}</td>
-                <td className="py-1 pr-2 text-right ad-num">{formatInrCompact(row.equityTotal)}</td>
-                <td className="py-1 pr-2 text-right ad-num">{formatInrCompact(row.annualSwp)}</td>
-                <td className="py-1 pr-2 text-right ad-num">{formatInrCompact(row.annualTax)}</td>
-                <td className="py-1 text-right ad-num font-medium">{formatInrCompact(row.postTaxCumulativeValue)}</td>
+                <td className="py-1 pr-2 artha-mono">Y{row.year} ({row.calendarEndDate})</td>
+                <td className="py-1 pr-2 text-right artha-num">{formatInrCompact(row.debtTotal)}</td>
+                <td className="py-1 pr-2 text-right artha-num">{formatInrCompact(row.equityTotal)}</td>
+                <td className="py-1 pr-2 text-right artha-num">{formatInrCompact(row.annualSwp)}</td>
+                <td className="py-1 pr-2 text-right artha-num">{formatInrCompact(row.annualTax)}</td>
+                <td className="py-1 text-right artha-num font-medium">{formatInrCompact(row.postTaxCumulativeValue)}</td>
               </tr>
             ))}
           </tbody>

@@ -274,8 +274,8 @@ function PerformanceInner() {
     <div className="p-5 sm:p-8 max-w-7xl mx-auto">
       <div className="flex flex-wrap items-end justify-between gap-4 mb-6">
         <div>
-          <p className="ad-eyebrow mb-1.5">(05.8) // QUANTITATIVE PERFORMANCE COMPARISON</p>
-          <h1 className="ad-display text-2xl sm:text-3xl">
+          <p className="artha-eyebrow mb-1.5">(05.8) // QUANTITATIVE PERFORMANCE COMPARISON</p>
+          <h1 className="artha-display text-2xl sm:text-3xl">
             Trailing, Annual, Mly/Qly, P2P, Consistency &amp; AMC Batch Suite
           </h1>
         </div>
@@ -301,7 +301,7 @@ function PerformanceInner() {
             role="tab"
             aria-selected={view === t.id}
             onClick={() => setView(t.id as PerfView)}
-            className={`ad-chip text-xs ${view === t.id ? 'active' : ''}`}
+            className={`artha-chip text-xs ${view === t.id ? 'active' : ''}`}
           >
             {t.label}
           </button>
@@ -309,10 +309,10 @@ function PerformanceInner() {
       </div>
 
       {!isAmcMode ? (
-        <div className="ad-sheet flex flex-col gap-4 mb-6">
+        <div className="artha-sheet flex flex-col gap-4 mb-6">
           <div className="flex flex-wrap items-end gap-3">
             <div className="flex-1 min-w-[260px]">
-              <span className="ad-eyebrow block mb-1.5">
+              <span className="artha-eyebrow block mb-1.5">
                 {view === 'stepup-stp' ? 'Source Debt / Liquid Fund' : 'Add Schemes (MF or SIF) to Analyze / Compare'}
               </span>
               <SchemeSearchCombobox
@@ -327,7 +327,7 @@ function PerformanceInner() {
             </div>
             {view === 'stepup-stp' && (
               <div className="flex-1 min-w-[260px]">
-                <span className="ad-eyebrow block mb-1.5">Target Equity Fund</span>
+                <span className="artha-eyebrow block mb-1.5">Target Equity Fund</span>
                 <SchemeSearchCombobox value={targetScheme} onChange={setTargetScheme} />
               </div>
             )}
@@ -357,24 +357,24 @@ function PerformanceInner() {
           {(view === 'p2p' || view === 'stepup-stp' || view === 'multi-swp') && (
             <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
               <div className="flex flex-col gap-1">
-                <span className="ad-eyebrow">Start Date</span>
+                <span className="artha-eyebrow">Start Date</span>
                 <BlueprintDatePicker ariaLabel="Start Date" value={startIso} onChange={setStartIso} />
               </div>
               <div className="flex flex-col gap-1">
-                <span className="ad-eyebrow">End Date</span>
+                <span className="artha-eyebrow">End Date</span>
                 <BlueprintDatePicker ariaLabel="End Date" value={endIso} onChange={setEndIso} />
               </div>
               <label className="flex flex-col gap-1">
-                <span className="ad-eyebrow">Corpus (₹)</span>
-                <NumericInput step={50000} value={corpus} onValueChange={setCorpus} className="ad-input text-xs" />
+                <span className="artha-eyebrow">Corpus (₹)</span>
+                <NumericInput step={50000} value={corpus} onValueChange={setCorpus} className="artha-input text-xs" />
               </label>
               <label className="flex flex-col gap-1">
-                <span className="ad-eyebrow">Monthly Draw/Transfer (₹)</span>
-                <NumericInput step={1000} value={monthlyAmt} onValueChange={setMonthlyAmt} className="ad-input text-xs" />
+                <span className="artha-eyebrow">Monthly Draw/Transfer (₹)</span>
+                <NumericInput step={1000} value={monthlyAmt} onValueChange={setMonthlyAmt} className="artha-input text-xs" />
               </label>
               <label className="flex flex-col gap-1">
-                <span className="ad-eyebrow">Step-Up (% / yr)</span>
-                <NumericInput value={stepUpPct} onValueChange={setStepUpPct} className="ad-input text-xs" />
+                <span className="artha-eyebrow">Step-Up (% / yr)</span>
+                <NumericInput value={stepUpPct} onValueChange={setStepUpPct} className="artha-input text-xs" />
               </label>
             </div>
           )}
@@ -382,7 +382,7 @@ function PerformanceInner() {
           {view === 'p2p' && (
             <div className="flex flex-wrap items-center gap-2">
               {periods.map((p, idx) => (
-                <div key={idx} className="flex items-center gap-1.5 ad-tile py-1.5 px-2.5 text-xs">
+                <div key={idx} className="flex items-center gap-1.5 artha-tile py-1.5 px-2.5 text-xs">
                   <BlueprintDatePicker
                     ariaLabel={`Period ${idx + 1} start`}
                     compact
@@ -413,7 +413,7 @@ function PerformanceInner() {
                 onClick={() =>
                   setPeriods((p) => [...p, { label: 'New Period', from: '2020-01-01', to: '2024-01-01' }])
                 }
-                className="ad-btn-outline text-xs"
+                className="artha-btn-outline text-xs"
               >
                 <Reicon icon={Plus} size={14} /> Add Period
               </button>
@@ -421,17 +421,17 @@ function PerformanceInner() {
           )}
 
           <div>
-            <button type="button" onClick={runSingleOrMultiSchemeView} disabled={loading} className="ad-btn">
+            <button type="button" onClick={runSingleOrMultiSchemeView} disabled={loading} className="artha-btn">
               {loading ? 'Running Calculations…' : 'Compute Quantitative Output'}
             </button>
           </div>
           {error && <p className="text-xs text-[var(--ad-critical)]">{error}</p>}
         </div>
       ) : (
-        <div className="ad-sheet flex flex-col gap-4 mb-6">
+        <div className="artha-sheet flex flex-col gap-4 mb-6">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
             <div className="flex flex-col gap-1">
-              <span className="ad-eyebrow">AMC / SIF House</span>
+              <span className="artha-eyebrow">AMC / SIF House</span>
               <BlueprintSelect
                 ariaLabel="AMC or SIF House"
                 value={selectedAmc}
@@ -443,7 +443,7 @@ function PerformanceInner() {
               />
             </div>
             <div className="flex flex-col gap-1">
-              <span className="ad-eyebrow">Category</span>
+              <span className="artha-eyebrow">Category</span>
               <BlueprintSelect
                 ariaLabel="SEBI Category"
                 value={selectedCat}
@@ -456,17 +456,17 @@ function PerformanceInner() {
             </div>
             <div className="grid grid-cols-2 gap-2">
               <div className="flex flex-col gap-1">
-                <span className="ad-eyebrow">From</span>
+                <span className="artha-eyebrow">From</span>
                 <BlueprintDatePicker ariaLabel="From Date" value={startIso} onChange={setStartIso} />
               </div>
               <div className="flex flex-col gap-1">
-                <span className="ad-eyebrow">To</span>
+                <span className="artha-eyebrow">To</span>
                 <BlueprintDatePicker ariaLabel="To Date" value={endIso} onChange={setEndIso} />
               </div>
             </div>
           </div>
           <div className="flex items-center gap-3">
-            <button type="button" onClick={runAmcBatchMonitor} disabled={loading} className="ad-btn">
+            <button type="button" onClick={runAmcBatchMonitor} disabled={loading} className="artha-btn">
               {loading ? 'Computing Batch Backtests…' : 'Run Live AMC / Category Monitor'}
             </button>
             {amcRows.length > 0 && <CsvExportButton filename="arthadvisor-amc-performance.csv" rows={amcRows.map((r) => ({ ...r }))} />}
@@ -479,34 +479,34 @@ function PerformanceInner() {
 
       {/* Views Output */}
       {!loading && view === 'trailing' && trailingMap.length > 0 && (
-        <div className="ad-sheet overflow-x-auto">
-          <p className="ad-eyebrow mb-3">MULTI-SCHEME TRAILING RETURNS COMPARISON</p>
+        <div className="artha-sheet overflow-x-auto">
+          <p className="artha-eyebrow mb-3">MULTI-SCHEME TRAILING RETURNS COMPARISON</p>
           <table className="w-full text-xs">
             <thead>
               <tr className="border-b border-[var(--ad-rule)]">
-                <th className="text-left py-2 pr-3 ad-eyebrow">Scheme</th>
-                <th className="text-right py-2 pr-3 ad-eyebrow">1M</th>
-                <th className="text-right py-2 pr-3 ad-eyebrow">3M</th>
-                <th className="text-right py-2 pr-3 ad-eyebrow">6M</th>
-                <th className="text-right py-2 pr-3 ad-eyebrow">1Y</th>
-                <th className="text-right py-2 pr-3 ad-eyebrow">3Y CAGR</th>
-                <th className="text-right py-2 pr-3 ad-eyebrow">5Y CAGR</th>
-                <th className="text-right py-2 pr-3 ad-eyebrow">10Y CAGR</th>
-                <th className="text-right py-2 ad-eyebrow">Inception</th>
+                <th className="text-left py-2 pr-3 artha-eyebrow">Scheme</th>
+                <th className="text-right py-2 pr-3 artha-eyebrow">1M</th>
+                <th className="text-right py-2 pr-3 artha-eyebrow">3M</th>
+                <th className="text-right py-2 pr-3 artha-eyebrow">6M</th>
+                <th className="text-right py-2 pr-3 artha-eyebrow">1Y</th>
+                <th className="text-right py-2 pr-3 artha-eyebrow">3Y CAGR</th>
+                <th className="text-right py-2 pr-3 artha-eyebrow">5Y CAGR</th>
+                <th className="text-right py-2 pr-3 artha-eyebrow">10Y CAGR</th>
+                <th className="text-right py-2 artha-eyebrow">Inception</th>
               </tr>
             </thead>
             <tbody>
               {trailingMap.map(({ scheme, trailing }) => (
                 <tr key={scheme.schemeCode} className="border-b border-[var(--ad-rule)]/50">
                   <td className="py-2 pr-3 font-medium">{scheme.schemeName}</td>
-                  <td className="py-2 pr-3 text-right ad-num">{formatPct(trailing.return1M, 2)}</td>
-                  <td className="py-2 pr-3 text-right ad-num">{formatPct(trailing.return3M, 2)}</td>
-                  <td className="py-2 pr-3 text-right ad-num">{formatPct(trailing.return6M, 2)}</td>
-                  <td className="py-2 pr-3 text-right ad-num font-semibold text-[var(--ad-blue)]">{formatPct(trailing.return1Y, 2)}</td>
-                  <td className="py-2 pr-3 text-right ad-num">{formatPct(trailing.return3Y, 2)}</td>
-                  <td className="py-2 pr-3 text-right ad-num">{formatPct(trailing.return5Y, 2)}</td>
-                  <td className="py-2 pr-3 text-right ad-num">{formatPct(trailing.return10Y, 2)}</td>
-                  <td className="py-2 text-right ad-num">{formatPct(trailing.returnInception, 2)}</td>
+                  <td className="py-2 pr-3 text-right artha-num">{formatPct(trailing.return1M, 2)}</td>
+                  <td className="py-2 pr-3 text-right artha-num">{formatPct(trailing.return3M, 2)}</td>
+                  <td className="py-2 pr-3 text-right artha-num">{formatPct(trailing.return6M, 2)}</td>
+                  <td className="py-2 pr-3 text-right artha-num font-semibold text-[var(--ad-blue)]">{formatPct(trailing.return1Y, 2)}</td>
+                  <td className="py-2 pr-3 text-right artha-num">{formatPct(trailing.return3Y, 2)}</td>
+                  <td className="py-2 pr-3 text-right artha-num">{formatPct(trailing.return5Y, 2)}</td>
+                  <td className="py-2 pr-3 text-right artha-num">{formatPct(trailing.return10Y, 2)}</td>
+                  <td className="py-2 text-right artha-num">{formatPct(trailing.returnInception, 2)}</td>
                 </tr>
               ))}
             </tbody>
@@ -529,54 +529,54 @@ function PerformanceInner() {
 
       {!loading && view === 'periodic' && quarterlyRows.length > 0 && (
         <div className="flex flex-col gap-6">
-          <div className="ad-sheet overflow-x-auto">
-            <p className="ad-eyebrow mb-3">QUARTERLY RETURNS MATRIX (%)</p>
+          <div className="artha-sheet overflow-x-auto">
+            <p className="artha-eyebrow mb-3">QUARTERLY RETURNS MATRIX (%)</p>
             <table className="w-full text-xs">
               <thead>
                 <tr className="border-b border-[var(--ad-rule)]">
-                  <th className="text-left py-2 pr-3 ad-eyebrow">Year</th>
-                  <th className="text-right py-2 pr-3 ad-eyebrow">Q1</th>
-                  <th className="text-right py-2 pr-3 ad-eyebrow">Q2</th>
-                  <th className="text-right py-2 pr-3 ad-eyebrow">Q3</th>
-                  <th className="text-right py-2 pr-3 ad-eyebrow">Q4</th>
-                  <th className="text-right py-2 ad-eyebrow">Annual</th>
+                  <th className="text-left py-2 pr-3 artha-eyebrow">Year</th>
+                  <th className="text-right py-2 pr-3 artha-eyebrow">Q1</th>
+                  <th className="text-right py-2 pr-3 artha-eyebrow">Q2</th>
+                  <th className="text-right py-2 pr-3 artha-eyebrow">Q3</th>
+                  <th className="text-right py-2 pr-3 artha-eyebrow">Q4</th>
+                  <th className="text-right py-2 artha-eyebrow">Annual</th>
                 </tr>
               </thead>
               <tbody>
                 {quarterlyRows.map((r) => (
                   <tr key={r.year} className="border-b border-[var(--ad-rule)]/50">
-                    <td className="py-2 pr-3 ad-mono font-semibold">{r.year}</td>
-                    <td className="py-2 pr-3 text-right ad-num">{formatPct(r.q1, 1)}</td>
-                    <td className="py-2 pr-3 text-right ad-num">{formatPct(r.q2, 1)}</td>
-                    <td className="py-2 pr-3 text-right ad-num">{formatPct(r.q3, 1)}</td>
-                    <td className="py-2 pr-3 text-right ad-num">{formatPct(r.q4, 1)}</td>
-                    <td className="py-2 text-right ad-num font-semibold text-[var(--ad-blue)]">{formatPct(r.annual, 1)}</td>
+                    <td className="py-2 pr-3 artha-mono font-semibold">{r.year}</td>
+                    <td className="py-2 pr-3 text-right artha-num">{formatPct(r.q1, 1)}</td>
+                    <td className="py-2 pr-3 text-right artha-num">{formatPct(r.q2, 1)}</td>
+                    <td className="py-2 pr-3 text-right artha-num">{formatPct(r.q3, 1)}</td>
+                    <td className="py-2 pr-3 text-right artha-num">{formatPct(r.q4, 1)}</td>
+                    <td className="py-2 text-right artha-num font-semibold text-[var(--ad-blue)]">{formatPct(r.annual, 1)}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
 
-          <div className="ad-sheet overflow-x-auto">
-            <p className="ad-eyebrow mb-3">MONTHLY RETURNS HEATMAP (%)</p>
+          <div className="artha-sheet overflow-x-auto">
+            <p className="artha-eyebrow mb-3">MONTHLY RETURNS HEATMAP (%)</p>
             <table className="w-full text-[11px]">
               <thead>
                 <tr className="border-b border-[var(--ad-rule)]">
-                  <th className="text-left py-2 pr-2 ad-eyebrow">Yr</th>
+                  <th className="text-left py-2 pr-2 artha-eyebrow">Yr</th>
                   {MONTH_COLS.map((m) => (
-                    <th key={m} className="text-right py-2 px-1.5 ad-eyebrow">{m}</th>
+                    <th key={m} className="text-right py-2 px-1.5 artha-eyebrow">{m}</th>
                   ))}
-                  <th className="text-right py-2 pl-2 ad-eyebrow">Ann</th>
+                  <th className="text-right py-2 pl-2 artha-eyebrow">Ann</th>
                 </tr>
               </thead>
               <tbody>
                 {monthlyRows.map((r) => (
                   <tr key={r.year} className="border-b border-[var(--ad-rule)]/50">
-                    <td className="py-1.5 pr-2 ad-mono font-semibold">{r.year}</td>
+                    <td className="py-1.5 pr-2 artha-mono font-semibold">{r.year}</td>
                     {r.months.map((v, idx) => (
                       <td
                         key={idx}
-                        className={`py-1.5 px-1.5 text-right ad-num ${
+                        className={`py-1.5 px-1.5 text-right artha-num ${
                           v === null
                             ? 'text-[var(--ad-muted)]'
                             : v >= 0
@@ -587,7 +587,7 @@ function PerformanceInner() {
                         {v !== null ? `${v.toFixed(1)}%` : '—'}
                       </td>
                     ))}
-                    <td className="py-1.5 pl-2 text-right ad-num font-semibold text-[var(--ad-blue)]">
+                    <td className="py-1.5 pl-2 text-right artha-num font-semibold text-[var(--ad-blue)]">
                       {formatPct(r.annual, 1)}
                     </td>
                   </tr>
@@ -599,14 +599,14 @@ function PerformanceInner() {
       )}
 
       {!loading && view === 'p2p' && p2pGrid.length > 0 && (
-        <div className="ad-sheet overflow-x-auto">
-          <p className="ad-eyebrow mb-3">POINT-TO-POINT RETURNS ACROSS SCHEMES &amp; PERIODS (CAGR / ABS %)</p>
+        <div className="artha-sheet overflow-x-auto">
+          <p className="artha-eyebrow mb-3">POINT-TO-POINT RETURNS ACROSS SCHEMES &amp; PERIODS (CAGR / ABS %)</p>
           <table className="w-full text-xs">
             <thead>
               <tr className="border-b border-[var(--ad-rule)]">
-                <th className="text-left py-2 pr-3 ad-eyebrow">Scheme</th>
+                <th className="text-left py-2 pr-3 artha-eyebrow">Scheme</th>
                 {periods.map((p, i) => (
-                  <th key={i} className="text-right py-2 pr-3 ad-eyebrow">
+                  <th key={i} className="text-right py-2 pr-3 artha-eyebrow">
                     {p.from} → {p.to}
                   </th>
                 ))}
@@ -617,7 +617,7 @@ function PerformanceInner() {
                 <tr key={row.name} className="border-b border-[var(--ad-rule)]/50">
                   <td className="py-2 pr-3 font-medium">{row.name}</td>
                   {row.values.map((v, i) => (
-                    <td key={i} className="py-2 pr-3 text-right ad-num font-semibold text-[var(--ad-blue)]">
+                    <td key={i} className="py-2 pr-3 text-right artha-num font-semibold text-[var(--ad-blue)]">
                       {formatPct(v, 2)}
                     </td>
                   ))}
@@ -629,17 +629,17 @@ function PerformanceInner() {
       )}
 
       {!loading && isAmcMode && amcRows.length > 0 && (
-        <div className="ad-sheet overflow-x-auto">
+        <div className="artha-sheet overflow-x-auto">
           <table className="w-full text-xs">
             <thead>
               <tr className="border-b border-[var(--ad-rule)]">
-                <th className="text-left py-2 pr-3 ad-eyebrow">Scheme</th>
-                <th className="text-right py-2 pr-3 ad-eyebrow">Consistency</th>
-                <th className="text-right py-2 pr-3 ad-eyebrow">1Y</th>
-                <th className="text-right py-2 pr-3 ad-eyebrow">3Y</th>
-                <th className="text-right py-2 pr-3 ad-eyebrow">SIP Value / XIRR</th>
-                <th className="text-right py-2 pr-3 ad-eyebrow">Lumpsum / CAGR</th>
-                <th className="text-right py-2 ad-eyebrow">SWP Closing</th>
+                <th className="text-left py-2 pr-3 artha-eyebrow">Scheme</th>
+                <th className="text-right py-2 pr-3 artha-eyebrow">Consistency</th>
+                <th className="text-right py-2 pr-3 artha-eyebrow">1Y</th>
+                <th className="text-right py-2 pr-3 artha-eyebrow">3Y</th>
+                <th className="text-right py-2 pr-3 artha-eyebrow">SIP Value / XIRR</th>
+                <th className="text-right py-2 pr-3 artha-eyebrow">Lumpsum / CAGR</th>
+                <th className="text-right py-2 artha-eyebrow">SWP Closing</th>
               </tr>
             </thead>
             <tbody>
@@ -647,17 +647,17 @@ function PerformanceInner() {
                 <tr key={r.schemeCode} className="border-b border-[var(--ad-rule)]/50">
                   <td className="py-2 pr-3 font-medium">{r.schemeName}</td>
                   <td className="py-2 pr-3 text-right">
-                    <span className="ad-pill text-[10px]">{r.consistencyScore}/100</span>
+                    <span className="artha-pill text-[10px]">{r.consistencyScore}/100</span>
                   </td>
-                  <td className="py-2 pr-3 text-right ad-num">{formatPct(r.return1Y, 1)}</td>
-                  <td className="py-2 pr-3 text-right ad-num">{formatPct(r.return3Y, 1)}</td>
-                  <td className="py-2 pr-3 text-right ad-num text-[var(--ad-blue)]">
+                  <td className="py-2 pr-3 text-right artha-num">{formatPct(r.return1Y, 1)}</td>
+                  <td className="py-2 pr-3 text-right artha-num">{formatPct(r.return3Y, 1)}</td>
+                  <td className="py-2 pr-3 text-right artha-num text-[var(--ad-blue)]">
                     {formatInr(r.sipValue ?? 0)} ({formatPct(r.sipXirr ?? null, 1)})
                   </td>
-                  <td className="py-2 pr-3 text-right ad-num">
+                  <td className="py-2 pr-3 text-right artha-num">
                     {formatInr(r.lumpsumValue ?? 0)} ({formatPct(r.lumpsumCagr ?? null, 1)})
                   </td>
-                  <td className="py-2 text-right ad-num text-[var(--ad-positive)] font-semibold">
+                  <td className="py-2 text-right artha-num text-[var(--ad-positive)] font-semibold">
                     {formatInr(r.swpClosing ?? 0)}
                   </td>
                 </tr>
@@ -668,21 +668,21 @@ function PerformanceInner() {
       )}
 
       {!loading && view === 'stepup-stp' && stpOut && (
-        <div className="ad-sheet flex flex-col gap-4">
+        <div className="artha-sheet flex flex-col gap-4">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <div className="ad-tile">
-              <p className="ad-eyebrow text-[10px]">TOTAL TRANSFERRED</p>
-              <p className="ad-num text-xl font-semibold">{formatInr(stpOut.totalTransferred)}</p>
+            <div className="artha-tile">
+              <p className="artha-eyebrow text-[10px]">TOTAL TRANSFERRED</p>
+              <p className="artha-num text-xl font-semibold">{formatInr(stpOut.totalTransferred)}</p>
             </div>
-            <div className="ad-tile">
-              <p className="ad-eyebrow text-[10px]">COMBINED CLOSING</p>
-              <p className="ad-num text-xl font-semibold text-[var(--ad-blue)]">
+            <div className="artha-tile">
+              <p className="artha-eyebrow text-[10px]">COMBINED CLOSING</p>
+              <p className="artha-num text-xl font-semibold text-[var(--ad-blue)]">
                 {formatInr(stpOut.combinedClosingValue)}
               </p>
             </div>
-            <div className="ad-tile">
-              <p className="ad-eyebrow text-[10px]">XIRR</p>
-              <p className="ad-num text-xl font-semibold text-[var(--ad-positive)]">
+            <div className="artha-tile">
+              <p className="artha-eyebrow text-[10px]">XIRR</p>
+              <p className="artha-num text-xl font-semibold text-[var(--ad-positive)]">
                 {formatPct(stpOut.combinedXirrPct, 2)}
               </p>
             </div>
@@ -704,21 +704,21 @@ function PerformanceInner() {
       )}
 
       {!loading && view === 'multi-swp' && multiSwpOut && (
-        <div className="ad-sheet flex flex-col gap-4">
+        <div className="artha-sheet flex flex-col gap-4">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <div className="ad-tile">
-              <p className="ad-eyebrow text-[10px]">TOTAL WITHDRAWN</p>
-              <p className="ad-num text-xl font-semibold">{formatInr(multiSwpOut.totalWithdrawn)}</p>
+            <div className="artha-tile">
+              <p className="artha-eyebrow text-[10px]">TOTAL WITHDRAWN</p>
+              <p className="artha-num text-xl font-semibold">{formatInr(multiSwpOut.totalWithdrawn)}</p>
             </div>
-            <div className="ad-tile">
-              <p className="ad-eyebrow text-[10px]">CLOSING PORTFOLIO</p>
-              <p className="ad-num text-xl font-semibold text-[var(--ad-blue)]">
+            <div className="artha-tile">
+              <p className="artha-eyebrow text-[10px]">CLOSING PORTFOLIO</p>
+              <p className="artha-num text-xl font-semibold text-[var(--ad-blue)]">
                 {formatInr(multiSwpOut.closingValue)}
               </p>
             </div>
-            <div className="ad-tile">
-              <p className="ad-eyebrow text-[10px]">PORTFOLIO XIRR</p>
-              <p className="ad-num text-xl font-semibold text-[var(--ad-positive)]">
+            <div className="artha-tile">
+              <p className="artha-eyebrow text-[10px]">PORTFOLIO XIRR</p>
+              <p className="artha-num text-xl font-semibold text-[var(--ad-positive)]">
                 {formatPct(multiSwpOut.xirrPct, 2)}
               </p>
             </div>

@@ -96,7 +96,7 @@ export function SchemeSearchCombobox({
               type="button"
               aria-pressed={planFilter === p}
               onClick={() => setPlanFilter(p)}
-              className="ad-chip text-xs capitalize"
+              className="artha-chip text-xs capitalize"
             >
               {p === 'all' ? 'All Plans' : p}
             </button>
@@ -107,7 +107,7 @@ export function SchemeSearchCombobox({
               type="button"
               aria-pressed={optionFilter === opt}
               onClick={() => setOptionFilter(opt)}
-              className="ad-chip text-xs uppercase"
+              className="artha-chip text-xs uppercase"
             >
               {opt === 'all' ? 'All Opt' : opt}
             </button>
@@ -131,7 +131,7 @@ export function SchemeSearchCombobox({
           onFocus={() => setOpen(true)}
           placeholder={placeholder}
           aria-label={placeholder}
-          className="ad-input pl-9 pr-11 w-full"
+          className="artha-input pl-9 pr-11 w-full"
           autoComplete="off"
         />
         {(inputText || value) && (
@@ -149,7 +149,7 @@ export function SchemeSearchCombobox({
       {open && debouncedQ.length >= 2 && (
         <div className="absolute top-full left-0 right-0 mt-1 z-50 bg-[var(--ad-sheet)] border border-[var(--ad-rule)] rounded-lg shadow-xl overflow-hidden max-h-72 overflow-y-auto">
           {isFetching && (
-            <p className="ad-mono text-xs text-[var(--ad-muted)] px-4 py-4">
+            <p className="artha-mono text-xs text-[var(--ad-muted)] px-4 py-4">
               Searching AMFI catalog…
             </p>
           )}
@@ -172,16 +172,16 @@ export function SchemeSearchCombobox({
             >
                 <p className="text-sm font-medium text-[var(--ad-ink)] line-clamp-1">{s.schemeName}</p>
                 <div className="flex flex-wrap items-center gap-2 mt-0.5">
-                  <span className="text-xs text-[var(--ad-muted)] ad-mono">
+                  <span className="text-xs text-[var(--ad-muted)] artha-mono">
                     {s.sifCode ? s.sifCode : `#${s.schemeCode}`}
                   </span>
                   {s.segment === 'SIF' && (
-                    <span className="text-[10px] ad-mono px-1.5 py-0.5 rounded bg-[var(--ad-blue-soft)] text-[var(--ad-blue)] font-medium">
+                    <span className="text-[10px] artha-mono px-1.5 py-0.5 rounded bg-[var(--ad-blue-soft)] text-[var(--ad-blue)] font-medium">
                       SIF
                     </span>
                   )}
                   <span
-                    className={`text-[10px] ad-mono px-1.5 py-0.5 rounded ${
+                    className={`text-[10px] artha-mono px-1.5 py-0.5 rounded ${
                       s.planType === 'Direct'
                         ? 'bg-[var(--ad-positive-soft)] text-[var(--ad-positive)]'
                         : 'bg-[var(--ad-tile)] text-[var(--ad-graphite)]'
@@ -189,16 +189,16 @@ export function SchemeSearchCombobox({
                   >
                     {s.planType}
                   </span>
-                  <span className="text-[10px] ad-mono px-1.5 py-0.5 rounded bg-[var(--ad-tile)] text-[var(--ad-graphite)]">
+                  <span className="text-[10px] artha-mono px-1.5 py-0.5 rounded bg-[var(--ad-tile)] text-[var(--ad-graphite)]">
                     {s.optionType}
                   </span>
                   {s.amcName && (
-                    <span className="text-[10px] ad-mono text-[var(--ad-muted)] truncate max-w-[180px]">
+                    <span className="text-[10px] artha-mono text-[var(--ad-muted)] truncate max-w-[180px]">
                       {s.amcName}
                     </span>
                   )}
                   {s.latestNav && (
-                    <span className="text-[10px] ad-mono text-[var(--ad-graphite)] ml-auto">
+                    <span className="text-[10px] artha-mono text-[var(--ad-graphite)] ml-auto">
                       ₹{s.latestNav.toFixed(2)}
                     </span>
                   )}

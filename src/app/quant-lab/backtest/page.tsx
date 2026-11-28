@@ -3,11 +3,14 @@
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
+import { Check, Pin } from 'reicon-react';
 import { BlueprintChartFrame } from '@/components/BlueprintChartFrame';
 import { BlueprintCheckbox } from '@/components/BlueprintCheckbox';
 import { BlueprintDatePicker } from '@/components/BlueprintDatePicker';
+import { MetricTooltip } from '@/components/MetricTooltip';
 import { NumericInput } from '@/components/NumericInput';
 import { SchemeSearchCombobox } from '@/components/SchemeSearchCombobox';
+import { Reicon } from '@/components/icons/Reicon';
 import { PrintDossierButton } from '@/features/reports';
 import {
   backtestHistoricalLumpsum,
@@ -21,6 +24,7 @@ import {
   type HistoricalStpBacktestResult,
   type HistoricalSwpBacktestResult,
 } from '@/lib/finance/quant';
+import { useComparisonTray } from '@/lib/comparisonContext';
 import { formatDateIn, formatInr, formatPct } from '@/lib/formatters';
 import { classifySchemeName } from '@/lib/mf/amfiParser';
 import { useSchemeContext } from '@/lib/schemeContext';
@@ -38,6 +42,8 @@ type BacktestResult =
 export default function BacktestPage() {
   const searchParams = useSearchParams();
   const { activeScheme, setActiveScheme, buildToolUrl } = useSchemeContext();
+  const { pinItem, setIsOpen: setCompareOpen } = useComparisonTray();
+  const [justPinned, setJustPinned] = useState(false);
 
   const urlScheme = useMemo<MfSchemeSummary | null>(() => {
     const codeParam = Number(searchParams.get('scheme'));
@@ -54,7 +60,7 @@ export default function BacktestPage() {
     rawTab === 'lumpsum' || rawTab === 'swp' || rawTab === 'stp' ? rawTab : 'sip';
   const [tab, setTab] = useState<Tab>(initialTab);
   const [schemeOverride, setSchemeOverride] = useState<MfSchemeSummary | null | undefined>(undefined);
-  const scheme = schemeOverride !== undefined ? schemeOverride : (urlScheme ?? activeScheme);
+  const scheme = schemeOverride !== undefined ? schemeOverride : (activeScheme ?? urlScheme);
   const [targetScheme, setTargetScheme] = useState<MfSchemeSummary | null>(null);
   const [startDate, setStartDate] = useState('2021-06-01');
   const [endDate, setEndDate] = useState(() => new Date().toISOString().slice(0, 10));
@@ -164,20 +170,70 @@ export default function BacktestPage() {
       }));
   })();
 
+  function handlePinBacktest() {
+    if (!result || !scheme) return;
+    const metrics =
+      result.tab === 'sip'
+        ? [
+            { label: 'Total Invested', value: formatInr(result.data.totalInvested) },
+            { label: 'Current Value', value: formatInr(result.data.currentValue) },
+            { label: 'XIRR / CAGR', value: formatPct(result.data.xirrPct) },
+            { label: 'Abs. Return', value: formatPct(result.data.absoluteReturnPct) },
+          ]
+        : result.tab === 'lumpsum'
+          ? [
+              { label: 'Total Invested', value: formatInr(result.data.initialInvestment) },
+              { label: 'Current Value', value: formatInr(result.data.currentValue) },
+              { label: 'XIRR / CAGR', value: formatPct(result.data.cagrPct) },
+              { label: 'Max Drawdown', value: formatPct(result.data.maxDrawdownPct) },
+            ]
+          : result.tab === 'swp'
+            ? [
+                { label: 'Total Invested', value: formatInr(result.data.initialInvestment) },
+                { label: 'Total Withdrawn', value: formatInr(result.data.totalWithdrawn) },
+                { label: 'Closing Value', value: formatInr(result.data.closingValue) },
+                { label: 'XIRR / CAGR', value: formatPct(result.data.xirrPct) },
+              ]
+            : [
+                { label: 'Transferred', value: formatInr(result.data.totalTransferred) },
+                { label: 'Closing Value', value: formatInr(result.data.combinedClosingValue) },
+                { label: 'XIRR / CAGR', value: formatPct(result.data.combinedXirrPct) },
+              ];
+
+    pinItem({
+      id: `bt-${result.tab}-${scheme.schemeCode}-${startDate}-${endDate}`,
+      source: 'backtest',
+      title: scheme.schemeName,
+      subtitle: `${result.tab.toUpperCase()} (${startDate.slice(0, 4)}–${endDate.slice(0, 4)})`,
+      schemeCode: scheme.schemeCode,
+      metrics,
+      pinnedAt: new Date().toISOString(),
+    });
+    setJustPinned(true);
+    setCompareOpen(true);
+    setTimeout(() => setJustPinned(false), 1800);
+  }
+
   return (
     <div className="p-5 sm:p-8 max-w-6xl mx-auto">
       <div className="flex flex-wrap items-end justify-between gap-4 mb-6">
         <div>
-          <p className="ad-eyebrow mb-1.5">(02.1) // QUANT LAB</p>
-          <h1 className="ad-display text-2xl sm:text-3xl">Historical Backtest &amp; Trailing Returns</h1>
+          <p className="artha-eyebrow mb-1.5">(02.1) // QUANT LAB</p>
+          <h1 className="artha-display text-2xl sm:text-3xl">Historical Backtest &amp; Trailing Returns</h1>
         </div>
-        <div className="flex flex-wrap items-center gap-2 ad-no-print">
+        <div className="flex flex-wrap items-center gap-2 artha-no-print">
+          {result && scheme && (
+            <button type="button" onClick={handlePinBacktest} className="artha-btn-outline text-xs">
+              <Reicon icon={justPinned ? Check : Pin} size={14} />
+              <span>{justPinned ? 'Pinned' : 'Pin to Compare'}</span>
+            </button>
+          )}
           {scheme && (
             <>
-              <Link href={buildToolUrl('/quant-lab/rolling-returns', scheme)} className="ad-btn-outline text-xs">
+              <Link href={buildToolUrl('/quant-lab/rolling-returns', scheme)} className="artha-btn-outline text-xs">
                 Rolling Returns
               </Link>
-              <Link href={buildToolUrl('/quant-lab/risk-metrics', scheme)} className="ad-btn-outline text-xs">
+              <Link href={buildToolUrl('/quant-lab/risk-metrics', scheme)} className="artha-btn-outline text-xs">
                 Risk Ratios
               </Link>
             </>
@@ -187,7 +243,7 @@ export default function BacktestPage() {
       </div>
 
       {/* Mode Tabs */}
-      <div className="flex flex-wrap gap-2 mb-6 ad-no-print" role="tablist">
+      <div className="flex flex-wrap gap-2 mb-6 artha-no-print" role="tablist">
         {(
           [
             { id: 'sip', label: 'SIP Backtest' },
@@ -213,7 +269,7 @@ export default function BacktestPage() {
                 setAmount(10000);
               }
             }}
-            className={`ad-chip text-xs ${tab === t.id ? 'active' : ''}`}
+            className={`artha-chip text-xs ${tab === t.id ? 'active' : ''}`}
           >
             {t.label}
           </button>
@@ -222,9 +278,9 @@ export default function BacktestPage() {
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 mb-6">
         {/* Inputs */}
-        <div className="ad-sheet flex flex-col gap-4 lg:col-span-4">
+        <div className="artha-sheet flex flex-col gap-4 lg:col-span-4">
           <div>
-            <span className="ad-eyebrow block mb-1.5">
+            <span className="artha-eyebrow block mb-1.5">
               {tab === 'stp' ? 'Source Scheme (Liquid / Debt)' : 'Scheme'}
             </span>
             <SchemeSearchCombobox
@@ -238,7 +294,7 @@ export default function BacktestPage() {
 
           {tab === 'stp' && (
             <div>
-              <span className="ad-eyebrow block mb-1.5">Target Scheme (Equity)</span>
+              <span className="artha-eyebrow block mb-1.5">Target Scheme (Equity)</span>
               <SchemeSearchCombobox
                 value={targetScheme}
                 onChange={setTargetScheme}
@@ -249,7 +305,7 @@ export default function BacktestPage() {
 
           <div className="grid grid-cols-2 gap-3">
             <div className="flex flex-col gap-1">
-              <span className="ad-eyebrow">Start Date</span>
+              <span className="artha-eyebrow">Start Date</span>
               <BlueprintDatePicker
                 ariaLabel="Start Date"
                 value={startDate}
@@ -257,7 +313,7 @@ export default function BacktestPage() {
               />
             </div>
             <div className="flex flex-col gap-1">
-              <span className="ad-eyebrow">End Date</span>
+              <span className="artha-eyebrow">End Date</span>
               <BlueprintDatePicker
                 ariaLabel="End Date"
                 value={endDate}
@@ -267,7 +323,7 @@ export default function BacktestPage() {
           </div>
 
           <label className="flex flex-col gap-1">
-            <span className="ad-eyebrow">
+            <span className="artha-eyebrow">
               {tab === 'sip'
                 ? 'Monthly SIP (₹)'
                 : tab === 'lumpsum'
@@ -279,13 +335,13 @@ export default function BacktestPage() {
               step={1000}
               value={amount}
               onValueChange={setAmount}
-              className="ad-input"
+              className="artha-input"
             />
           </label>
 
           {(tab === 'swp' || (tab === 'stp' && !profitTransferOnly)) && (
             <label className="flex flex-col gap-1">
-              <span className="ad-eyebrow">
+              <span className="artha-eyebrow">
                 {tab === 'swp' ? 'Monthly Withdrawal (₹)' : 'Monthly Transfer (₹)'}
               </span>
               <NumericInput
@@ -293,7 +349,7 @@ export default function BacktestPage() {
                 step={500}
                 value={monthlySwpOrTransfer}
                 onValueChange={setMonthlySwpOrTransfer}
-                className="ad-input"
+                className="artha-input"
               />
             </label>
           )}
@@ -308,14 +364,14 @@ export default function BacktestPage() {
 
           {(tab === 'sip' || tab === 'swp') && (
             <label className="flex flex-col gap-1">
-              <span className="ad-eyebrow">Annual Step-Up %</span>
+              <span className="artha-eyebrow">Annual Step-Up %</span>
               <NumericInput
                 min={0}
                 max={30}
                 step={1}
                 value={stepUp}
                 onValueChange={setStepUp}
-                className="ad-input"
+                className="artha-input"
               />
             </label>
           )}
@@ -324,7 +380,7 @@ export default function BacktestPage() {
             type="button"
             onClick={runBacktest}
             disabled={loading || !scheme}
-            className="ad-btn mt-1"
+            className="artha-btn mt-1"
           >
             {loading ? 'Fetching Live NAV & Backtesting…' : 'Run Backtest'}
           </button>
@@ -340,12 +396,19 @@ export default function BacktestPage() {
                   [
                     { label: 'Total Invested', value: formatInr(result.data.totalInvested) },
                     { label: 'Current Value', value: formatInr(result.data.currentValue), highlight: true },
-                    { label: 'XIRR', value: formatPct(result.data.xirrPct) },
+                    {
+                      label: 'XIRR',
+                      value: formatPct(result.data.xirrPct),
+                      tip: 'Annualized internal rate of return across exact monthly SIP dates.',
+                    },
                     { label: 'Abs. Return', value: formatPct(result.data.absoluteReturnPct) },
                   ].map((c) => (
-                    <div key={c.label} className="ad-sheet p-3.5">
-                      <p className="ad-eyebrow text-[10px] mb-1">{c.label}</p>
-                      <p className={`ad-num text-lg font-semibold ${c.highlight ? 'text-[var(--ad-blue)]' : ''}`}>
+                    <div key={c.label} className="artha-sheet p-3.5">
+                      <p className="artha-eyebrow text-[10px] mb-1 flex items-center gap-1">
+                        <span>{c.label}</span>
+                        {'tip' in c && c.tip && <MetricTooltip term={c.label} description={c.tip} />}
+                      </p>
+                      <p className={`artha-num text-lg font-semibold ${c.highlight ? 'text-[var(--ad-blue)]' : ''}`}>
                         {c.value}
                       </p>
                     </div>
@@ -355,12 +418,23 @@ export default function BacktestPage() {
                   [
                     { label: 'Invested', value: formatInr(result.data.initialInvestment) },
                     { label: 'Current Value', value: formatInr(result.data.currentValue), highlight: true },
-                    { label: 'CAGR', value: formatPct(result.data.cagrPct) },
-                    { label: 'Max Drawdown', value: formatPct(result.data.maxDrawdownPct) },
+                    {
+                      label: 'CAGR',
+                      value: formatPct(result.data.cagrPct),
+                      tip: 'Compound Annual Growth Rate over the exact investment period.',
+                    },
+                    {
+                      label: 'Max Drawdown',
+                      value: formatPct(result.data.maxDrawdownPct),
+                      tip: 'Worst peak-to-trough decline experienced during the selected window.',
+                    },
                   ].map((c) => (
-                    <div key={c.label} className="ad-sheet p-3.5">
-                      <p className="ad-eyebrow text-[10px] mb-1">{c.label}</p>
-                      <p className={`ad-num text-lg font-semibold ${c.highlight ? 'text-[var(--ad-blue)]' : ''}`}>
+                    <div key={c.label} className="artha-sheet p-3.5">
+                      <p className="artha-eyebrow text-[10px] mb-1 flex items-center gap-1">
+                        <span>{c.label}</span>
+                        {'tip' in c && c.tip && <MetricTooltip term={c.label} description={c.tip} />}
+                      </p>
+                      <p className={`artha-num text-lg font-semibold ${c.highlight ? 'text-[var(--ad-blue)]' : ''}`}>
                         {c.value}
                       </p>
                     </div>
@@ -376,9 +450,9 @@ export default function BacktestPage() {
                       value: result.data.depletedDate ? formatDateIn(result.data.depletedDate) : 'Sustained',
                     },
                   ].map((c) => (
-                    <div key={c.label} className="ad-sheet p-3.5">
-                      <p className="ad-eyebrow text-[10px] mb-1">{c.label}</p>
-                      <p className={`ad-num text-lg font-semibold ${c.highlight ? 'text-[var(--ad-blue)]' : ''}`}>
+                    <div key={c.label} className="artha-sheet p-3.5">
+                      <p className="artha-eyebrow text-[10px] mb-1">{c.label}</p>
+                      <p className={`artha-num text-lg font-semibold ${c.highlight ? 'text-[var(--ad-blue)]' : ''}`}>
                         {c.value}
                       </p>
                     </div>
@@ -391,9 +465,9 @@ export default function BacktestPage() {
                     { label: 'Source Closing', value: formatInr(result.data.sourceClosingValue) },
                     { label: 'Combined XIRR', value: formatPct(result.data.combinedXirrPct) },
                   ].map((c) => (
-                    <div key={c.label} className="ad-sheet p-3.5">
-                      <p className="ad-eyebrow text-[10px] mb-1">{c.label}</p>
-                      <p className={`ad-num text-lg font-semibold ${c.highlight ? 'text-[var(--ad-blue)]' : ''}`}>
+                    <div key={c.label} className="artha-sheet p-3.5">
+                      <p className="artha-eyebrow text-[10px] mb-1">{c.label}</p>
+                      <p className={`artha-num text-lg font-semibold ${c.highlight ? 'text-[var(--ad-blue)]' : ''}`}>
                         {c.value}
                       </p>
                     </div>
@@ -425,7 +499,7 @@ export default function BacktestPage() {
                   }
                 />
               ) : (
-                <div className="ad-sheet text-sm text-[var(--ad-warning)]">
+                <div className="artha-sheet text-sm text-[var(--ad-warning)]">
                   No overlapping NAV points were found inside {formatDateIn(startDate)} →{' '}
                   {formatDateIn(endDate)}.
                   {trailing?.startDate && trailing?.endDate
@@ -435,10 +509,10 @@ export default function BacktestPage() {
               )}
 
               {trailing && (
-                <div className="ad-sheet">
+                <div className="artha-sheet">
                   <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-                    <p className="ad-eyebrow">TRAILING &amp; POINT-TO-POINT RETURNS ({scheme?.schemeName})</p>
-                    <span className="ad-mono text-[11px] text-[var(--ad-muted)]">
+                    <p className="artha-eyebrow">TRAILING &amp; POINT-TO-POINT RETURNS ({scheme?.schemeName})</p>
+                    <span className="artha-mono text-[11px] text-[var(--ad-muted)]">
                       Latest NAV ₹{trailing.latestNav.toFixed(2)} ({formatDateIn(trailing.endDate)})
                     </span>
                   </div>
@@ -453,16 +527,16 @@ export default function BacktestPage() {
                       ['10Y', trailing.return10Y],
                       ['Inception', trailing.returnInception],
                     ].map(([label, val]) => (
-                      <div key={String(label)} className="ad-tile p-2">
-                        <p className="ad-mono text-[10px] text-[var(--ad-muted)]">{label}</p>
-                        <p className="ad-num text-xs font-semibold mt-0.5">
+                      <div key={String(label)} className="artha-tile p-2">
+                        <p className="artha-mono text-[10px] text-[var(--ad-muted)]">{label}</p>
+                        <p className="artha-num text-xs font-semibold mt-0.5">
                           {formatPct(val as number | null, 1)}
                         </p>
                       </div>
                     ))}
                   </div>
                   {p2p && (
-                    <p className="ad-mono text-[11px] text-[var(--ad-graphite)] mt-3">
+                    <p className="artha-mono text-[11px] text-[var(--ad-graphite)] mt-3">
                       Selected Range ({formatDateIn(p2p.startNav.date)} → {formatDateIn(p2p.endNav.date)},{' '}
                       {p2p.days}d): Abs <strong>{formatPct(p2p.absolutePct)}</strong> · CAGR{' '}
                       <strong className="text-[var(--ad-blue)]">{formatPct(p2p.cagrPct)}</strong>
@@ -474,12 +548,12 @@ export default function BacktestPage() {
           )}
 
           {!result && !loading && (
-            <div className="ad-sheet flex items-center justify-center min-h-[240px] text-[var(--ad-muted)]">
+            <div className="artha-sheet flex items-center justify-center min-h-[240px] text-[var(--ad-muted)]">
               <p className="text-sm">Select a scheme and click &ldquo;Run Backtest&rdquo;</p>
             </div>
           )}
           {loading && (
-            <div className="ad-sheet flex items-center justify-center min-h-[240px] text-[var(--ad-muted)]">
+            <div className="artha-sheet flex items-center justify-center min-h-[240px] text-[var(--ad-muted)]">
               <p className="text-sm">Fetching live NAV history and computing backtest…</p>
             </div>
           )}

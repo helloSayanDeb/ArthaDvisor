@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { applyRateLimit } from '@/lib/rateLimit';
+import { isPositiveIntString } from '@/lib/validation';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -10,11 +12,24 @@ export const dynamic = 'force-dynamic';
  * - ?mfId=53&sdId=11383&year=All : returns historical dividends for the scheme
  */
 export async function GET(req: NextRequest) {
+  const limited = applyRateLimit(req, { bucket: 'amfi-dividends', limit: 90 });
+  if (limited) return limited;
+
   const sp = req.nextUrl.searchParams;
   const mode = sp.get('mode') ?? 'query';
-  const mfId = sp.get('mfId');
-  const sdId = sp.get('sdId');
-  const year = sp.get('year') ?? 'All';
+  const mfId = sp.get('mfId')?.trim() ?? null;
+  const sdId = sp.get('sdId')?.trim() ?? null;
+  const year = (sp.get('year') ?? 'All').trim();
+
+  if (mfId !== null && !isPositiveIntString(mfId)) {
+    return NextResponse.json({ error: 'Invalid mfId parameter.' }, { status: 400 });
+  }
+  if (sdId !== null && !isPositiveIntString(sdId)) {
+    return NextResponse.json({ error: 'Invalid sdId parameter.' }, { status: 400 });
+  }
+  if (year !== 'All' && !/^\d{4}$/.test(year)) {
+    return NextResponse.json({ error: 'Invalid year parameter.' }, { status: 400 });
+  }
 
   try {
     if (mode === 'meta') {

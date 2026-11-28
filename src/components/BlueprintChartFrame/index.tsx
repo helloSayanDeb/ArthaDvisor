@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import {
   Area,
   AreaChart,
@@ -49,6 +49,13 @@ const BLUEPRINT_COLORS = [
   'var(--ad-muted)',
 ];
 
+function resolveCssVarsInSvg(svgText: string, rootStyles: CSSStyleDeclaration): string {
+  return svgText.replace(/var\((--ad-[a-z0-9-]+)(?:,[^)]+)?\)/gi, (_full, varName: string) => {
+    const val = rootStyles.getPropertyValue(varName).trim();
+    return val || '#7584FF';
+  });
+}
+
 export function BlueprintChartFrame({
   title,
   data,
@@ -59,11 +66,86 @@ export function BlueprintChartFrame({
   className,
 }: Props) {
   const [showTable, setShowTable] = useState(false);
+  const [exportingPng, setExportingPng] = useState(false);
+  const chartBoxRef = useRef<HTMLDivElement>(null);
 
   function formatY(v: number) {
     if (yAxisFormat === 'inr') return formatInrCompact(v);
     if (yAxisFormat === 'pct') return `${v.toFixed(1)}%`;
     return v.toLocaleString('en-IN');
+  }
+
+  async function handleExportPng() {
+    const container = chartBoxRef.current;
+    if (!container) return;
+    const svg = container.querySelector('.recharts-wrapper svg') as SVGSVGElement | null;
+    if (!svg) return;
+
+    setExportingPng(true);
+    try {
+      const rect = svg.getBoundingClientRect();
+      const w = Math.max(640, Math.round(rect.width || 640));
+      const h = Math.max(280, Math.round(rect.height || 280));
+      const padTop = 36;
+      const scale = 2;
+
+      const rootStyles = getComputedStyle(document.documentElement);
+      const bgColor = rootStyles.getPropertyValue('--ad-sheet').trim() || '#1C1C1A';
+      const inkColor = rootStyles.getPropertyValue('--ad-ink').trim() || '#F5F5F1';
+
+      const cloned = svg.cloneNode(true) as SVGSVGElement;
+      cloned.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+      cloned.setAttribute('width', String(w));
+      cloned.setAttribute('height', String(h));
+
+      const rawXml = new XMLSerializer().serializeToString(cloned);
+      const resolvedXml = resolveCssVarsInSvg(rawXml, rootStyles);
+      const svgBlob = new Blob([resolvedXml], { type: 'image/svg+xml;charset=utf-8' });
+      const svgUrl = URL.createObjectURL(svgBlob);
+
+      try {
+        const img = new Image();
+        await new Promise<void>((resolve, reject) => {
+          img.onload = () => resolve();
+          img.onerror = () => reject(new Error('SVG render failed'));
+          img.src = svgUrl;
+        });
+
+        const canvas = document.createElement('canvas');
+        canvas.width = w * scale;
+        canvas.height = (h + padTop) * scale;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return;
+
+        ctx.scale(scale, scale);
+        ctx.fillStyle = bgColor;
+        ctx.fillRect(0, 0, w, h + padTop);
+
+        ctx.fillStyle = inkColor;
+        ctx.font = '500 13px system-ui, sans-serif';
+        ctx.fillText(title, 16, 22);
+        ctx.drawImage(img, 0, padTop, w, h);
+
+        const pngBlob = await new Promise<Blob | null>((resolve) =>
+          canvas.toBlob(resolve, 'image/png'),
+        );
+        if (!pngBlob) return;
+
+        const pngUrl = URL.createObjectURL(pngBlob);
+        const baseName = (csvFilename ?? 'arthadvisor-chart.csv').replace(/\.csv$/i, '');
+        const a = document.createElement('a');
+        a.href = pngUrl;
+        a.download = `${baseName}.png`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(pngUrl);
+      } finally {
+        URL.revokeObjectURL(svgUrl);
+      }
+    } finally {
+      setExportingPng(false);
+    }
   }
 
   const axisTick = {
@@ -110,18 +192,30 @@ export function BlueprintChartFrame({
   }
 
   return (
-    <div className={`ad-sheet ${className ?? ''}`}>
+    <div className={`artha-sheet ${className ?? ''}`}>
       <div className="flex items-center justify-between mb-4 flex-wrap gap-2">
         <div>
-          <span className="ad-eyebrow block text-[10px]">BLUEPRINT PLOT</span>
+          <span className="artha-eyebrow block text-[10px]">BLUEPRINT PLOT</span>
           <h3 className="font-medium text-sm text-[var(--ad-ink)]">{title}</h3>
         </div>
-        <div className="flex items-center gap-2 ad-no-print">
+        <div className="flex items-center gap-2 artha-no-print">
+          {data.length > 0 && !showTable && (
+            <button
+              type="button"
+              onClick={handleExportPng}
+              disabled={exportingPng}
+              className="artha-btn-outline text-xs px-3"
+              aria-label={`Download ${title} chart as PNG`}
+            >
+              <Reicon icon={Download} size={14} />
+              {exportingPng ? 'Saving…' : 'PNG'}
+            </button>
+          )}
           {csvFilename && data.length > 0 && (
             <button
               type="button"
               onClick={() => exportToCsv(csvFilename, data)}
-              className="ad-btn-outline text-xs px-3"
+              className="artha-btn-outline text-xs px-3"
             >
               <Reicon icon={Download} size={14} />
               CSV
@@ -130,7 +224,7 @@ export function BlueprintChartFrame({
           <button
             type="button"
             onClick={() => setShowTable((t) => !t)}
-            className="ad-chip text-xs"
+            className="artha-chip text-xs"
             aria-pressed={showTable}
           >
             {showTable ? 'Show Chart' : 'Data Table'}
@@ -138,7 +232,10 @@ export function BlueprintChartFrame({
         </div>
       </div>
 
-      <div className={!showTable ? 'w-full h-[280px]' : 'hidden print:block w-full h-[280px]'}>
+      <div
+        ref={chartBoxRef}
+        className={!showTable ? 'w-full h-[280px]' : 'hidden print:block w-full h-[280px]'}
+      >
         <ResponsiveContainer width="100%" height={280}>
           {chartType === 'bar' ? (
             <BarChart data={data} margin={{ top: 6, right: 12, bottom: 4, left: 8 }}>
@@ -241,9 +338,9 @@ export function BlueprintChartFrame({
           <tbody>
             {data.map((row, i) => (
               <tr key={i} className="border-b border-[var(--ad-rule)]/60 hover:bg-[var(--ad-tile)]">
-                <td className="py-2 pr-4 ad-mono text-[var(--ad-graphite)]">{row.label}</td>
+                <td className="py-2 pr-4 artha-mono text-[var(--ad-graphite)]">{row.label}</td>
                 {series.map((s) => (
-                  <td key={s.key} className="py-2 pr-4 text-right ad-num">
+                  <td key={s.key} className="py-2 pr-4 text-right artha-num">
                     {typeof row[s.key] === 'number' ? formatY(row[s.key] as number) : '—'}
                   </td>
                 ))}

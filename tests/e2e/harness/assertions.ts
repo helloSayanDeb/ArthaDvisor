@@ -31,7 +31,7 @@ export async function assertNoHorizontalOverflow(page: BrowserPageLike): Promise
 
 export async function assertTouchTargetsMin44px(
   page: BrowserPageLike,
-  selector = 'button, a.ad-btn, a.ad-btn-outline, input.ad-input, select.ad-input, .ad-btn, .ad-btn-outline, .ad-chip, .ad-circ, [role="button"]'
+  selector = 'button, a.artha-btn, a.artha-btn-outline, input.artha-input, select.artha-input, .artha-btn, .artha-btn-outline, .artha-chip, .artha-circ, [role="button"]'
 ): Promise<void> {
   const violations = await page.evaluate(
     `(() => {
@@ -173,7 +173,7 @@ export async function assertPrintHidesNoPrint(page: BrowserPageLike): Promise<vo
   try {
     const check = await page.evaluate(() => {
       const bodyBg = getComputedStyle(document.body).backgroundColor;
-      const noPrintNodes = Array.from(document.querySelectorAll('.ad-no-print'));
+      const noPrintNodes = Array.from(document.querySelectorAll('.artha-no-print'));
       const visibleNoPrint = noPrintNodes.filter(
         (el) => getComputedStyle(el).display !== 'none'
       ).length;
@@ -185,11 +185,11 @@ export async function assertPrintHidesNoPrint(page: BrowserPageLike): Promise<vo
     });
 
     if (check.noPrintCount === 0) {
-      throw new Error('Expected at least one .ad-no-print element on page');
+      throw new Error('Expected at least one .artha-no-print element on page');
     }
     if (check.visibleNoPrint > 0) {
       throw new Error(
-        `Found ${check.visibleNoPrint} .ad-no-print element(s) still visible under @media print`
+        `Found ${check.visibleNoPrint} .artha-no-print element(s) still visible under @media print`
       );
     }
     if (check.bodyBg !== 'rgb(255, 255, 255)') {
@@ -220,7 +220,7 @@ export async function assertReducedMotionApplied(
   try {
     const res = await page.evaluate(() => {
       const matches = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      const strokes = Array.from(document.querySelectorAll('.ad-st')).map((el) => {
+      const strokes = Array.from(document.querySelectorAll('.artha-st')).map((el) => {
         const st = getComputedStyle(el);
         return {
           animationName: st.animationName,
@@ -228,7 +228,7 @@ export async function assertReducedMotionApplied(
           animationDuration: st.animationDuration,
         };
       });
-      const sampleEl = document.querySelector('.ad-btn') ?? document.body;
+      const sampleEl = document.querySelector('.artha-btn') ?? document.body;
       const transitionDuration = getComputedStyle(sampleEl).transitionDuration;
       return { matches, strokes, transitionDuration };
     });
@@ -239,12 +239,12 @@ export async function assertReducedMotionApplied(
     for (const stroke of res.strokes) {
       if (stroke.animationName !== 'none') {
         throw new Error(
-          `Expected .ad-st animationName="none" under reduced motion, got "${stroke.animationName}"`
+          `Expected .artha-st animationName="none" under reduced motion, got "${stroke.animationName}"`
         );
       }
       if (stroke.strokeDashoffset !== '0px' && stroke.strokeDashoffset !== '0') {
         throw new Error(
-          `Expected .ad-st strokeDashoffset="0px" under reduced motion, got "${stroke.strokeDashoffset}"`
+          `Expected .artha-st strokeDashoffset="0px" under reduced motion, got "${stroke.strokeDashoffset}"`
         );
       }
     }

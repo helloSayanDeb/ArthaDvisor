@@ -461,6 +461,15 @@ async function fetchCatalogSnapshotFresh(): Promise<UnifiedCatalogSnapshot> {
   };
 }
 
+/**
+ * Returns the cached or freshly fetched unified Indian Mutual Fund & SIF catalog.
+ * Merges AMFI `NAVAll.txt`, `SIF_NAVAll.txt`, `DownloadSchemeData_Po.aspx`, and
+ * `api.mfapi.in/mf` with a 6-hour in-memory TTL and concurrent-fetch coalescing.
+ *
+ * @param forceRefresh - Bypass the 6-hour snapshot cache and reload upstream datasets.
+ * @returns Snapshot containing indexed schemes, lookup maps (`byCode`, `bySifCode`),
+ * sorted AMC/category facets, and universe coverage statistics.
+ */
 export async function getUnifiedCatalog(forceRefresh = false): Promise<UnifiedCatalogSnapshot> {
   if (!forceRefresh && cachedSnapshot && Date.now() - cachedSnapshot.ts < CATALOG_TTL_MS) {
     return cachedSnapshot.data;
@@ -486,6 +495,14 @@ function expandTokenVariants(token: string): string[] {
   return [token, ...aliases];
 }
 
+/**
+ * Queries and relevance-ranks schemes from a {@link UnifiedCatalogSnapshot} using
+ * normalized token aliases, compact ISIN/code matching, and plan/option/AMC/category facets.
+ *
+ * @param snapshot - Unified catalog snapshot returned by {@link getUnifiedCatalog}.
+ * @param options - Search query string, facet filters, `activeOnly` flag, and max `limit` (1–600).
+ * @returns Ranked array of matching {@link MfSchemeSummary} records.
+ */
 export function searchUnifiedCatalog(
   snapshot: UnifiedCatalogSnapshot,
   options: {

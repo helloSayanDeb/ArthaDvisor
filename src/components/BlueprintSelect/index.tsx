@@ -206,7 +206,7 @@ export function BlueprintSelect({
                     <span className="truncate">{opt.label}</span>
                     <span className="flex items-center gap-2 shrink-0">
                       {opt.hint && (
-                        <span className="ad-mono text-[10px] text-[var(--ad-muted)]">
+                        <span className="artha-mono text-[10px] text-[var(--ad-muted)]">
                           {opt.hint}
                         </span>
                       )}

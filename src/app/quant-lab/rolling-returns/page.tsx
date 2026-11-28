@@ -2,9 +2,13 @@
 
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
+import { Check, Pin } from 'reicon-react';
 import { BlueprintChartFrame } from '@/components/BlueprintChartFrame';
+import { MetricTooltip } from '@/components/MetricTooltip';
 import { SchemeSearchCombobox } from '@/components/SchemeSearchCombobox';
+import { Reicon } from '@/components/icons/Reicon';
 import { PrintDossierButton } from '@/features/reports';
+import { useComparisonTray } from '@/lib/comparisonContext';
 import { calculateRollingReturns } from '@/lib/finance/quant';
 import { formatPct } from '@/lib/formatters';
 import { classifySchemeName } from '@/lib/mf/amfiParser';
@@ -23,6 +27,8 @@ const WINDOW_OPTIONS = [
 export default function RollingReturnsPage() {
   const searchParams = useSearchParams();
   const { activeScheme, setActiveScheme } = useSchemeContext();
+  const { pinItem, setIsOpen: setCompareOpen } = useComparisonTray();
+  const [justPinned, setJustPinned] = useState(false);
 
   const urlScheme = useMemo<MfSchemeSummary | null>(() => {
     const codeParam = Number(searchParams.get('scheme'));
@@ -35,7 +41,7 @@ export default function RollingReturnsPage() {
   }, [searchParams]);
 
   const [schemeOverride, setSchemeOverride] = useState<MfSchemeSummary | null | undefined>(undefined);
-  const scheme = schemeOverride !== undefined ? schemeOverride : (urlScheme ?? activeScheme);
+  const scheme = schemeOverride !== undefined ? schemeOverride : (activeScheme ?? urlScheme);
   const [peerScheme, setPeerScheme] = useState<MfSchemeSummary | null>(null);
   const [windowYears, setWindowYears] = useState(3);
   const [loading, setLoading] = useState(false);
@@ -103,20 +109,52 @@ export default function RollingReturnsPage() {
       });
   })();
 
+  function handlePinRolling() {
+    if (!result || !scheme || result.totalObservations === 0) return;
+    pinItem({
+      id: `rr-${scheme.schemeCode}-${windowYears}y`,
+      source: 'rolling',
+      title: scheme.schemeName,
+      subtitle: `${windowYears}Y Rolling Returns`,
+      schemeCode: scheme.schemeCode,
+      metrics: [
+        { label: 'Mean CAGR', value: formatPct(result.meanPct) },
+        { label: 'Median CAGR', value: formatPct(result.medianPct) },
+        { label: 'Min CAGR', value: formatPct(result.minPct) },
+        { label: 'Max CAGR', value: formatPct(result.maxPct) },
+        { label: 'Std Dev', value: formatPct(result.stdDevPct) },
+        { label: '% ≥ 12%', value: formatPct(result.above12Pct) },
+        { label: '% Negative', value: formatPct(result.negativePct) },
+      ],
+      pinnedAt: new Date().toISOString(),
+    });
+    setJustPinned(true);
+    setCompareOpen(true);
+    setTimeout(() => setJustPinned(false), 1800);
+  }
+
   return (
     <div className="p-5 sm:p-8 max-w-6xl mx-auto">
       <div className="flex flex-wrap items-end justify-between gap-4 mb-6">
         <div>
-          <p className="ad-eyebrow mb-1.5">(02.2) // QUANT LAB</p>
-          <h1 className="ad-display text-2xl sm:text-3xl">Rolling Returns Analyzer</h1>
+          <p className="artha-eyebrow mb-1.5">(02.2) // QUANT LAB</p>
+          <h1 className="artha-display text-2xl sm:text-3xl">Rolling Returns Analyzer</h1>
         </div>
-        <PrintDossierButton />
+        <div className="flex flex-wrap items-center gap-2 artha-no-print">
+          {result && result.totalObservations > 0 && scheme && (
+            <button type="button" onClick={handlePinRolling} className="artha-btn-outline text-xs">
+              <Reicon icon={justPinned ? Check : Pin} size={14} />
+              <span>{justPinned ? 'Pinned' : 'Pin to Compare'}</span>
+            </button>
+          )}
+          <PrintDossierButton />
+        </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 mb-6">
-        <div className="ad-sheet flex flex-col gap-4 lg:col-span-4">
+        <div className="artha-sheet flex flex-col gap-4 lg:col-span-4">
           <div>
-            <span className="ad-eyebrow block mb-1.5">Primary Fund</span>
+            <span className="artha-eyebrow block mb-1.5">Primary Fund</span>
             <SchemeSearchCombobox
               value={scheme}
               onChange={(s) => {
@@ -126,7 +164,7 @@ export default function RollingReturnsPage() {
             />
           </div>
           <div>
-            <span className="ad-eyebrow block mb-1.5">
+            <span className="artha-eyebrow block mb-1.5">
               Compare vs Benchmark / Peer <span className="lowercase text-[var(--ad-muted)]">(optional)</span>
             </span>
             <SchemeSearchCombobox
@@ -136,7 +174,7 @@ export default function RollingReturnsPage() {
             />
           </div>
           <div>
-            <span className="ad-eyebrow block mb-2">Rolling Window</span>
+            <span className="artha-eyebrow block mb-2">Rolling Window</span>
             <div className="flex gap-2 flex-wrap">
               {WINDOW_OPTIONS.map((w) => (
                 <button
@@ -144,14 +182,14 @@ export default function RollingReturnsPage() {
                   type="button"
                   aria-pressed={windowYears === w.years}
                   onClick={() => setWindowYears(w.years)}
-                  className="ad-chip text-xs"
+                  className="artha-chip text-xs"
                 >
                   {w.label}
                 </button>
               ))}
             </div>
           </div>
-          <button type="button" onClick={run} disabled={loading || !scheme} className="ad-btn">
+          <button type="button" onClick={run} disabled={loading || !scheme} className="artha-btn">
             {loading ? 'Calculating…' : 'Calculate Rolling Returns'}
           </button>
           {error && <p className="text-xs text-[var(--ad-critical)]">{error}</p>}
@@ -159,7 +197,7 @@ export default function RollingReturnsPage() {
 
         <div className="lg:col-span-8 flex flex-col gap-5">
           {result && result.totalObservations === 0 && (
-            <div className="ad-sheet text-sm text-[var(--ad-warning)]">
+            <div className="artha-sheet text-sm text-[var(--ad-warning)]">
               This scheme does not yet have {windowYears} years of NAV history. Try a shorter window (1Y or 3Y).
             </div>
           )}
@@ -170,18 +208,35 @@ export default function RollingReturnsPage() {
                 {[
                   { label: 'Observations', value: String(result.totalObservations) },
                   { label: 'Min CAGR', value: formatPct(result.minPct) },
-                  { label: 'Mean CAGR', value: formatPct(result.meanPct), highlight: true },
-                  { label: 'Median CAGR', value: formatPct(result.medianPct), highlight: true },
+                  {
+                    label: 'Mean CAGR',
+                    value: formatPct(result.meanPct),
+                    highlight: true,
+                    tip: 'Average annualized return across every rolling N-year window.',
+                  },
+                  {
+                    label: 'Median CAGR',
+                    value: formatPct(result.medianPct),
+                    highlight: true,
+                    tip: 'Middle rolling CAGR — less skewed by extreme bull/bear start dates.',
+                  },
                   { label: 'Max CAGR', value: formatPct(result.maxPct) },
-                  { label: 'Std Dev', value: formatPct(result.stdDevPct) },
+                  {
+                    label: 'Std Dev',
+                    value: formatPct(result.stdDevPct),
+                    tip: 'Dispersion of rolling returns around the mean; lower implies steadier consistency.',
+                  },
                   { label: '% Negative', value: formatPct(result.negativePct) },
                   { label: '% ≥ 8%', value: formatPct(result.above8Pct) },
                   { label: '% ≥ 12%', value: formatPct(result.above12Pct) },
                   { label: '% ≥ 15%', value: formatPct(result.above15Pct) },
                 ].map((c) => (
-                  <div key={c.label} className="ad-sheet p-3">
-                    <p className="ad-eyebrow text-[10px] mb-1">{c.label}</p>
-                    <p className={`ad-num text-base font-semibold ${c.highlight ? 'text-[var(--ad-blue)]' : ''}`}>
+                  <div key={c.label} className="artha-sheet p-3">
+                    <p className="artha-eyebrow text-[10px] mb-1 flex items-center gap-1">
+                      <span>{c.label}</span>
+                      {'tip' in c && c.tip && <MetricTooltip term={c.label} description={c.tip} />}
+                    </p>
+                    <p className={`artha-num text-base font-semibold ${c.highlight ? 'text-[var(--ad-blue)]' : ''}`}>
                       {c.value}
                     </p>
                   </div>
@@ -223,12 +278,12 @@ export default function RollingReturnsPage() {
           )}
 
           {!result && !loading && (
-            <div className="ad-sheet flex items-center justify-center min-h-[240px] text-[var(--ad-muted)]">
+            <div className="artha-sheet flex items-center justify-center min-h-[240px] text-[var(--ad-muted)]">
               <p className="text-sm">Select a scheme and click &ldquo;Calculate Rolling Returns&rdquo;</p>
             </div>
           )}
           {loading && (
-            <div className="ad-sheet flex items-center justify-center min-h-[240px] text-[var(--ad-muted)]">
+            <div className="artha-sheet flex items-center justify-center min-h-[240px] text-[var(--ad-muted)]">
               <p className="text-sm">Computing rolling CAGR windows…</p>
             </div>
           )}

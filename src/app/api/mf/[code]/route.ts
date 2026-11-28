@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { normalizeNavSeries } from '@/lib/finance/quant';
 import { getUnifiedCatalog, numericToSifCode, SIF_CODE_OFFSET } from '@/lib/mf/catalog';
+import { applyRateLimit } from '@/lib/rateLimit';
 import type { MfNavSeriesResponse, MfSchemeMeta, NavPoint } from '@/types/mf';
 
 interface UpstreamNavResponse {
@@ -9,7 +10,26 @@ interface UpstreamNavResponse {
   status?: string;
 }
 
+const MAX_STALE_CACHE_ENTRIES = 500;
 const staleCache = new Map<number, MfNavSeriesResponse>();
+
+function setLruStaleCache(code: number, payload: MfNavSeriesResponse): void {
+  if (staleCache.has(code)) {
+    staleCache.delete(code);
+  } else if (staleCache.size >= MAX_STALE_CACHE_ENTRIES) {
+    const oldest = staleCache.keys().next().value;
+    if (oldest !== undefined) staleCache.delete(oldest);
+  }
+  staleCache.set(code, payload);
+}
+
+function getLruStaleCache(code: number): MfNavSeriesResponse | undefined {
+  const hit = staleCache.get(code);
+  if (!hit) return undefined;
+  staleCache.delete(code);
+  staleCache.set(code, hit);
+  return hit;
+}
 
 export const runtime = 'nodejs';
 export const revalidate = 21600;
@@ -49,9 +69,12 @@ function parseAmfiDateToNavDate(dateStr: string | undefined): { date: string; ra
 }
 
 export async function GET(
-  _req: NextRequest,
+  req: NextRequest,
   { params }: { params: Promise<{ code: string }> },
 ) {
+  const limited = applyRateLimit(req, { bucket: 'mf-series', limit: 180 });
+  if (limited) return limited;
+
   const { code } = await params;
   const isSifText = /^SIF-\d+$/i.test(code);
   const isNumeric = /^\d+$/.test(code);
@@ -178,11 +201,7 @@ export async function GET(
       stale: false,
     };
 
-    if (staleCache.size > 200) {
-      const firstKey = staleCache.keys().next().value;
-      if (firstKey !== undefined) staleCache.delete(firstKey);
-    }
-    staleCache.set(schemeCode, payload);
+    setLruStaleCache(schemeCode, payload);
 
     return NextResponse.json(payload, {
       headers: {
@@ -190,7 +209,7 @@ export async function GET(
       },
     });
   } catch (err) {
-    const fallback = staleCache.get(schemeCode);
+    const fallback = getLruStaleCache(schemeCode);
     if (fallback) {
       return NextResponse.json(
         { ...fallback, stale: true },

@@ -28,7 +28,7 @@ export function SuspenseLoader({ label = 'Loading…' }: { label?: string }) {
         <path d="M4 70h112" strokeDasharray="120" strokeDashoffset="120"
           style={{ animation: 'adDrawStroke 0.8s ease forwards', strokeDashoffset: 120 }}/>
       </svg>
-      <p className="ad-mono text-xs text-[var(--ad-ink)]/40 tracking-widest uppercase">{label}</p>
+      <p className="artha-mono text-xs text-[var(--ad-ink)]/40 tracking-widest uppercase">{label}</p>
     </div>
   );
 }

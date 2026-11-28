@@ -15,6 +15,8 @@ interface Props {
   disabled?: boolean;
 }
 
+type PickerView = 'day' | 'month' | 'year';
+
 const MONTHS = [
   'January',
   'February',
@@ -83,9 +85,10 @@ export function BlueprintDatePicker({
   const todayIso = useMemo(() => new Date().toISOString().slice(0, 10), []);
   const parsedVal = useMemo(() => parseIso(value), [value]);
   const [open, setOpen] = useState(false);
-  const [showYearGrid, setShowYearGrid] = useState(false);
+  const [viewMode, setViewMode] = useState<PickerView>('day');
   const [viewYear, setViewYear] = useState(() => parsedVal?.year ?? new Date().getFullYear());
   const [viewMonth, setViewMonth] = useState(() => parsedVal?.month ?? new Date().getMonth());
+  const [popoverOffsetX, setPopoverOffsetX] = useState(0);
 
   const containerRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -96,14 +99,14 @@ export function BlueprintDatePicker({
     function onDocClick(e: MouseEvent) {
       if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
         setOpen(false);
-        setShowYearGrid(false);
+        setViewMode('day');
       }
     }
     function onKey(e: KeyboardEvent) {
       if (e.key === 'Escape') {
         e.preventDefault();
         setOpen(false);
-        setShowYearGrid(false);
+        setViewMode('day');
         setTimeout(() => triggerRef.current?.focus(), 0);
       }
     }
@@ -123,12 +126,27 @@ export function BlueprintDatePicker({
         setViewYear(p.year);
         setViewMonth(p.month);
       }
-      setShowYearGrid(false);
+      setViewMode('day');
+      if (typeof window !== 'undefined' && triggerRef.current) {
+        const rect = triggerRef.current.getBoundingClientRect();
+        const popoverWidth = Math.min(280, window.innerWidth - 16);
+        const clampedLeft = Math.max(
+          8,
+          Math.min(rect.left, window.innerWidth - popoverWidth - 8),
+        );
+        setPopoverOffsetX(Math.round(clampedLeft - rect.left));
+      } else {
+        setPopoverOffsetX(0);
+      }
     }
     setOpen((o) => !o);
   }
 
-  function prevMonth() {
+  function prevStep() {
+    if (viewMode === 'month') {
+      setViewYear((y) => y - 1);
+      return;
+    }
     if (viewMonth === 0) {
       setViewMonth(11);
       setViewYear((y) => y - 1);
@@ -137,7 +155,11 @@ export function BlueprintDatePicker({
     }
   }
 
-  function nextMonth() {
+  function nextStep() {
+    if (viewMode === 'month') {
+      setViewYear((y) => y + 1);
+      return;
+    }
     if (viewMonth === 11) {
       setViewMonth(0);
       setViewYear((y) => y + 1);
@@ -210,7 +232,7 @@ export function BlueprintDatePicker({
     if ((min && iso < min) || (max && iso > max)) return;
     onChange(iso);
     setOpen(false);
-    setShowYearGrid(false);
+    setViewMode('day');
     setTimeout(() => triggerRef.current?.focus(), 0);
   }
 
@@ -225,11 +247,11 @@ export function BlueprintDatePicker({
         aria-controls={popoverId}
         aria-label={ariaLabel}
         onClick={toggleOpen}
-        className={`ad-input flex items-center justify-between gap-2 text-left cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
+        className={`artha-input flex items-center justify-between gap-2 text-left cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
           compact ? 'min-h-[34px] py-1 px-2 text-xs' : 'text-xs sm:text-sm'
         }`}
       >
-        <span className={`ad-mono truncate ${parsedVal ? 'text-[var(--ad-ink)]' : 'text-[var(--ad-muted)]'}`}>
+        <span className={`artha-mono truncate ${parsedVal ? 'text-[var(--ad-ink)]' : 'text-[var(--ad-muted)]'}`}>
           {formatDisplay(value, compact)}
         </span>
         <Reicon
@@ -244,46 +266,65 @@ export function BlueprintDatePicker({
           id={popoverId}
           role="dialog"
           aria-label={ariaLabel ? `${ariaLabel} calendar` : 'Date picker'}
-          className="absolute z-50 left-0 mt-1.5 w-[280px] rounded-xl border border-[var(--ad-rule)] bg-[var(--ad-sheet)] shadow-2xl p-3 select-none"
+          style={{ left: `${popoverOffsetX}px` }}
+          className="absolute z-50 mt-1.5 w-[280px] max-w-[calc(100vw-16px)] rounded-xl border border-[var(--ad-rule)] bg-[var(--ad-sheet)] shadow-2xl p-3 select-none"
         >
-          {/* Header: Month/Year + Arrows */}
+          {/* Header: Month/Year Jump + Arrows */}
           <div className="flex items-center justify-between gap-1 pb-2.5 mb-2 border-b border-[var(--ad-rule)]">
-            <button
-              type="button"
-              onClick={() => setShowYearGrid((s) => !s)}
-              className="flex items-center gap-1 px-2 py-1 rounded-md text-xs font-medium text-[var(--ad-ink)] hover:bg-[var(--ad-tile)] transition-colors cursor-pointer"
-            >
-              <span>
-                {MONTHS[viewMonth]} {viewYear}
-              </span>
-              <Reicon
-                icon={ChevronDown}
-                size={13}
-                className={`text-[var(--ad-muted)] transition-transform ${showYearGrid ? 'rotate-180' : ''}`}
-              />
-            </button>
-
             <div className="flex items-center gap-1">
               <button
                 type="button"
-                onClick={prevMonth}
-                aria-label="Previous month"
-                className="w-7 h-7 rounded-md flex items-center justify-center text-[var(--ad-graphite)] hover:text-[var(--ad-ink)] hover:bg-[var(--ad-tile)] transition-colors cursor-pointer"
+                onClick={() => setViewMode((m) => (m === 'month' ? 'day' : 'month'))}
+                className={`px-2 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer ${
+                  viewMode === 'month'
+                    ? 'bg-[var(--ad-blue-soft)] text-[var(--ad-blue)]'
+                    : 'text-[var(--ad-ink)] hover:bg-[var(--ad-tile)]'
+                }`}
               >
-                <Reicon icon={ChevronLeft} size={15} />
+                {MONTHS[viewMonth]}
               </button>
               <button
                 type="button"
-                onClick={nextMonth}
-                aria-label="Next month"
-                className="w-7 h-7 rounded-md flex items-center justify-center text-[var(--ad-graphite)] hover:text-[var(--ad-ink)] hover:bg-[var(--ad-tile)] transition-colors cursor-pointer"
+                onClick={() => setViewMode((m) => (m === 'year' ? 'day' : 'year'))}
+                aria-label="Jump to year"
+                className={`flex items-center gap-1 px-2 py-1 rounded-md text-xs font-medium artha-mono transition-colors cursor-pointer ${
+                  viewMode === 'year'
+                    ? 'bg-[var(--ad-blue-soft)] text-[var(--ad-blue)]'
+                    : 'text-[var(--ad-ink)] hover:bg-[var(--ad-tile)]'
+                }`}
               >
-                <Reicon icon={ChevronRight} size={15} />
+                <span>{viewYear}</span>
+                <Reicon
+                  icon={ChevronDown}
+                  size={13}
+                  className={`text-[var(--ad-muted)] transition-transform ${viewMode === 'year' ? 'rotate-180' : ''}`}
+                />
               </button>
             </div>
+
+            {viewMode !== 'year' && (
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={prevStep}
+                  aria-label={viewMode === 'month' ? 'Previous year' : 'Previous month'}
+                  className="w-7 h-7 rounded-md flex items-center justify-center text-[var(--ad-graphite)] hover:text-[var(--ad-ink)] hover:bg-[var(--ad-tile)] transition-colors cursor-pointer"
+                >
+                  <Reicon icon={ChevronLeft} size={15} />
+                </button>
+                <button
+                  type="button"
+                  onClick={nextStep}
+                  aria-label={viewMode === 'month' ? 'Next year' : 'Next month'}
+                  className="w-7 h-7 rounded-md flex items-center justify-center text-[var(--ad-graphite)] hover:text-[var(--ad-ink)] hover:bg-[var(--ad-tile)] transition-colors cursor-pointer"
+                >
+                  <Reicon icon={ChevronRight} size={15} />
+                </button>
+              </div>
+            )}
           </div>
 
-          {showYearGrid ? (
+          {viewMode === 'year' && (
             <div className="max-h-52 overflow-y-auto grid grid-cols-4 gap-1 py-1">
               {yearChoices.map((yr) => (
                 <button
@@ -291,9 +332,9 @@ export function BlueprintDatePicker({
                   type="button"
                   onClick={() => {
                     setViewYear(yr);
-                    setShowYearGrid(false);
+                    setViewMode('month');
                   }}
-                  className={`py-1.5 rounded-md text-xs ad-mono transition-colors cursor-pointer ${
+                  className={`py-1.5 rounded-md text-xs artha-mono transition-colors cursor-pointer ${
                     yr === viewYear
                       ? 'bg-[var(--ad-blue-fill)] text-[var(--ad-on-accent)] font-semibold'
                       : 'text-[var(--ad-ink)] hover:bg-[var(--ad-tile)]'
@@ -303,14 +344,38 @@ export function BlueprintDatePicker({
                 </button>
               ))}
             </div>
-          ) : (
+          )}
+
+          {viewMode === 'month' && (
+            <div className="grid grid-cols-3 gap-1.5 py-1">
+              {SHORT_MONTHS.map((mLabel, mIdx) => (
+                <button
+                  key={mLabel}
+                  type="button"
+                  onClick={() => {
+                    setViewMonth(mIdx);
+                    setViewMode('day');
+                  }}
+                  className={`py-2 rounded-md text-xs artha-mono transition-colors cursor-pointer ${
+                    mIdx === viewMonth
+                      ? 'bg-[var(--ad-blue-fill)] text-[var(--ad-on-accent)] font-semibold'
+                      : 'text-[var(--ad-ink)] hover:bg-[var(--ad-tile)]'
+                  }`}
+                >
+                  {mLabel}
+                </button>
+              ))}
+            </div>
+          )}
+
+          {viewMode === 'day' && (
             <>
               {/* Weekday Headers */}
               <div className="grid grid-cols-7 gap-0.5 mb-1">
                 {WEEKDAYS.map((wd) => (
                   <div
                     key={wd}
-                    className="text-center ad-mono text-[10px] uppercase text-[var(--ad-muted)] py-1"
+                    className="text-center artha-mono text-[10px] uppercase text-[var(--ad-muted)] py-1"
                   >
                     {wd}
                   </div>
@@ -328,7 +393,7 @@ export function BlueprintDatePicker({
                       type="button"
                       disabled={cell.disabled}
                       onClick={() => selectDate(cell.iso)}
-                      className={`h-8 rounded-md text-xs ad-mono flex items-center justify-center transition-colors cursor-pointer disabled:opacity-25 disabled:cursor-not-allowed ${
+                      className={`h-8 rounded-md text-xs artha-mono flex items-center justify-center transition-colors cursor-pointer disabled:opacity-25 disabled:cursor-not-allowed ${
                         isSelected
                           ? 'bg-[var(--ad-blue-fill)] text-[var(--ad-on-accent)] font-semibold'
                           : isToday
@@ -352,7 +417,7 @@ export function BlueprintDatePicker({
               type="button"
               disabled={Boolean((min && todayIso < min) || (max && todayIso > max))}
               onClick={() => selectDate(todayIso)}
-              className="ad-mono text-[11px] text-[var(--ad-blue)] hover:underline disabled:opacity-40 cursor-pointer"
+              className="artha-mono text-[11px] text-[var(--ad-blue)] hover:underline disabled:opacity-40 cursor-pointer"
             >
               Today
             </button>
@@ -360,9 +425,9 @@ export function BlueprintDatePicker({
               type="button"
               onClick={() => {
                 setOpen(false);
-                setShowYearGrid(false);
+                setViewMode('day');
               }}
-              className="ad-mono text-[11px] text-[var(--ad-muted)] hover:text-[var(--ad-ink)] cursor-pointer"
+              className="artha-mono text-[11px] text-[var(--ad-muted)] hover:text-[var(--ad-ink)] cursor-pointer"
             >
               Close
             </button>

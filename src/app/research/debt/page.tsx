@@ -151,8 +151,8 @@ function DebtResearchInner() {
     <div className="p-5 sm:p-8 max-w-6xl mx-auto flex flex-col gap-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="ad-eyebrow mb-1.5">(05.5) // DEBT FUND RESEARCH</p>
-          <h1 className="ad-display text-2xl sm:text-3xl">
+          <p className="artha-eyebrow mb-1.5">(05.5) // DEBT FUND RESEARCH</p>
+          <h1 className="artha-display text-2xl sm:text-3xl">
             Debt Yield, Maturity, Credit Quality &amp; Risk
           </h1>
         </div>
@@ -160,10 +160,10 @@ function DebtResearchInner() {
       </div>
 
       {/* Section 1: Debt Disclosure Workbook Analyzer (Real SEBI AMC Data) */}
-      <div className="ad-sheet flex flex-col gap-4">
+      <div className="artha-sheet flex flex-col gap-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <p className="ad-eyebrow">SEBI MONTHLY DISCLOSURE ANALYZER</p>
+            <p className="artha-eyebrow">SEBI MONTHLY DISCLOSURE ANALYZER</p>
             <h2 className="font-medium text-base">
               Debt Fund Maturity, YTM &amp; Credit Quality Breakdown
             </h2>
@@ -171,7 +171,7 @@ function DebtResearchInner() {
               Upload any AMC monthly Debt portfolio Excel (.xlsx / .xls) downloaded from Factsheet/Statutory Disclosures to compute exact Weighted Avg YTM, Average Maturity &amp; Credit Rating tiers locally.
             </p>
           </div>
-          <label className="ad-btn cursor-pointer text-xs">
+          <label className="artha-btn cursor-pointer text-xs">
             <Reicon icon={Upload} size={15} />
             <span>Upload Debt .xlsx</span>
             <input type="file" accept=".xlsx,.xls,.csv" onChange={handleDebtExcel} className="hidden" />
@@ -182,23 +182,23 @@ function DebtResearchInner() {
         {debtMetrics && (
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 pt-2">
             <div className="grid grid-cols-2 gap-3 content-start">
-              <div className="ad-tile">
-                <p className="ad-eyebrow text-[10px]">WEIGHTED AVG YTM</p>
-                <p className="ad-num text-2xl font-semibold text-[var(--ad-blue)]">
+              <div className="artha-tile">
+                <p className="artha-eyebrow text-[10px]">WEIGHTED AVG YTM</p>
+                <p className="artha-num text-2xl font-semibold text-[var(--ad-blue)]">
                   {debtMetrics.weightedAvgYtmPct !== null ? `${debtMetrics.weightedAvgYtmPct}%` : 'N/A in sheet'}
                 </p>
               </div>
-              <div className="ad-tile">
-                <p className="ad-eyebrow text-[10px]">AVG MATURITY</p>
-                <p className="ad-num text-2xl font-semibold">
+              <div className="artha-tile">
+                <p className="artha-eyebrow text-[10px]">AVG MATURITY</p>
+                <p className="artha-num text-2xl font-semibold">
                   {debtMetrics.weightedAvgMaturityYears !== null
                     ? `${debtMetrics.weightedAvgMaturityYears} Yrs`
                     : 'N/A in sheet'}
                 </p>
               </div>
-              <div className="ad-tile col-span-2">
-                <p className="ad-eyebrow text-[10px] mb-2">INSTRUMENTS PARSED</p>
-                <p className="ad-num text-lg font-semibold">{debtMetrics.instrumentCount} Debt Holdings</p>
+              <div className="artha-tile col-span-2">
+                <p className="artha-eyebrow text-[10px] mb-2">INSTRUMENTS PARSED</p>
+                <p className="artha-num text-lg font-semibold">{debtMetrics.instrumentCount} Debt Holdings</p>
               </div>
             </div>
 
@@ -217,10 +217,10 @@ function DebtResearchInner() {
       </div>
 
       {/* Section 2: Live Debt Category Returns & Volatility Ranking */}
-      <div className="ad-sheet flex flex-col gap-4">
+      <div className="artha-sheet flex flex-col gap-4">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div className="flex-1 min-w-[240px]">
-            <p className="ad-eyebrow mb-1.5">LIVE AMFI DEBT CATEGORY MONITOR</p>
+            <p className="artha-eyebrow mb-1.5">LIVE AMFI DEBT CATEGORY MONITOR</p>
             {loadingCat ? (
               <p className="text-xs text-[var(--ad-muted)]">Loading Debt categories…</p>
             ) : (
@@ -236,7 +236,7 @@ function DebtResearchInner() {
             type="button"
             onClick={rankDebtPeers}
             disabled={ranking || !selectedCat}
-            className="ad-btn text-xs"
+            className="artha-btn text-xs"
           >
             {ranking ? 'Analyzing Peers…' : 'Compare Debt Peer Returns & Volatility'}
           </button>
@@ -247,27 +247,27 @@ function DebtResearchInner() {
             <table className="w-full text-xs">
               <thead>
                 <tr className="border-b border-[var(--ad-rule)]">
-                  <th className="text-left py-2 pr-3 ad-eyebrow">Debt Scheme</th>
-                  <th className="text-right py-2 pr-3 ad-eyebrow">1Y Return</th>
-                  <th className="text-right py-2 pr-3 ad-eyebrow">3Y CAGR</th>
-                  <th className="text-right py-2 pr-3 ad-eyebrow">Std Dev</th>
-                  <th className="text-right py-2 pr-3 ad-eyebrow">Downside Dev</th>
-                  <th className="text-right py-2 pr-3 ad-eyebrow">Sharpe</th>
-                  <th className="text-right py-2 ad-eyebrow">MaxDD</th>
+                  <th className="text-left py-2 pr-3 artha-eyebrow">Debt Scheme</th>
+                  <th className="text-right py-2 pr-3 artha-eyebrow">1Y Return</th>
+                  <th className="text-right py-2 pr-3 artha-eyebrow">3Y CAGR</th>
+                  <th className="text-right py-2 pr-3 artha-eyebrow">Std Dev</th>
+                  <th className="text-right py-2 pr-3 artha-eyebrow">Downside Dev</th>
+                  <th className="text-right py-2 pr-3 artha-eyebrow">Sharpe</th>
+                  <th className="text-right py-2 artha-eyebrow">MaxDD</th>
                 </tr>
               </thead>
               <tbody>
                 {rankRows.map((r) => (
                   <tr key={r.schemeCode} className="border-b border-[var(--ad-rule)]/50">
                     <td className="py-2 pr-3 font-medium">{r.schemeName}</td>
-                    <td className="py-2 pr-3 text-right ad-num text-[var(--ad-blue)] font-semibold">
+                    <td className="py-2 pr-3 text-right artha-num text-[var(--ad-blue)] font-semibold">
                       {formatPct(r.return1Y, 2)}
                     </td>
-                    <td className="py-2 pr-3 text-right ad-num">{formatPct(r.return3Y, 2)}</td>
-                    <td className="py-2 pr-3 text-right ad-num">{formatPct(r.volatility, 2)}</td>
-                    <td className="py-2 pr-3 text-right ad-num">{formatPct(r.downside, 2)}</td>
-                    <td className="py-2 pr-3 text-right ad-num">{r.sharpe.toFixed(2)}</td>
-                    <td className="py-2 text-right ad-num">{formatPct(r.maxDd, 2)}</td>
+                    <td className="py-2 pr-3 text-right artha-num">{formatPct(r.return3Y, 2)}</td>
+                    <td className="py-2 pr-3 text-right artha-num">{formatPct(r.volatility, 2)}</td>
+                    <td className="py-2 pr-3 text-right artha-num">{formatPct(r.downside, 2)}</td>
+                    <td className="py-2 pr-3 text-right artha-num">{r.sharpe.toFixed(2)}</td>
+                    <td className="py-2 text-right artha-num">{formatPct(r.maxDd, 2)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -277,10 +277,10 @@ function DebtResearchInner() {
       </div>
 
       {/* Section 3: Live AMFI Total Expense Ratio (TER) Feed */}
-      <div className="ad-sheet flex flex-col gap-4">
+      <div className="artha-sheet flex flex-col gap-4">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div className="flex flex-col gap-1.5 flex-1 min-w-[260px]">
-            <span className="ad-eyebrow">Live AMFI Total Expense Ratio (TER) By AMC</span>
+            <span className="artha-eyebrow">Live AMFI Total Expense Ratio (TER) By AMC</span>
             <BlueprintSelect
               ariaLabel="AMC for TER"
               value={terMfId}
@@ -292,7 +292,7 @@ function DebtResearchInner() {
               }))}
             />
           </div>
-          <button type="button" onClick={loadTer} disabled={loadingTer} className="ad-btn-outline text-xs">
+          <button type="button" onClick={loadTer} disabled={loadingTer} className="artha-btn-outline text-xs">
             {loadingTer ? 'Loading TER…' : 'Fetch Official AMFI TER'}
           </button>
         </div>
@@ -302,10 +302,10 @@ function DebtResearchInner() {
             <table className="w-full text-xs">
               <thead>
                 <tr className="border-b border-[var(--ad-rule)]">
-                  <th className="text-left py-2 pr-3 ad-eyebrow">Scheme</th>
-                  <th className="text-left py-2 pr-3 ad-eyebrow">Category</th>
-                  <th className="text-right py-2 pr-3 ad-eyebrow">Regular BER %</th>
-                  <th className="text-right py-2 ad-eyebrow">Direct BER %</th>
+                  <th className="text-left py-2 pr-3 artha-eyebrow">Scheme</th>
+                  <th className="text-left py-2 pr-3 artha-eyebrow">Category</th>
+                  <th className="text-right py-2 pr-3 artha-eyebrow">Regular BER %</th>
+                  <th className="text-right py-2 artha-eyebrow">Direct BER %</th>
                 </tr>
               </thead>
               <tbody>
@@ -313,8 +313,8 @@ function DebtResearchInner() {
                   <tr key={idx} className="border-b border-[var(--ad-rule)]/50">
                     <td className="py-2 pr-3 font-medium">{row.Scheme_Name}</td>
                     <td className="py-2 pr-3 text-[var(--ad-graphite)]">{row.SchemeCat_Desc}</td>
-                    <td className="py-2 pr-3 text-right ad-num">{row.R_BER ?? '—'}%</td>
-                    <td className="py-2 text-right ad-num font-semibold text-[var(--ad-positive)]">
+                    <td className="py-2 pr-3 text-right artha-num">{row.R_BER ?? '—'}%</td>
+                    <td className="py-2 text-right artha-num font-semibold text-[var(--ad-positive)]">
                       {row.D_BER ?? '—'}%
                     </td>
                   </tr>

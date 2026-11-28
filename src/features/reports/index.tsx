@@ -22,7 +22,7 @@ export function CsvExportButton({
       type="button"
       onClick={() => exportToCsv(filename, rows, columns)}
       disabled={disabled || rows.length === 0}
-      className="ad-btn-outline text-xs"
+      className="artha-btn-outline text-xs"
     >
       <Reicon icon={Download} size={15} />
       {label}
@@ -35,7 +35,7 @@ export function PrintDossierButton({ label = 'Print / Save PDF' }: { label?: str
     <button
       type="button"
       onClick={() => window.print()}
-      className="ad-btn-outline text-xs ad-no-print"
+      className="artha-btn-outline text-xs artha-no-print"
     >
       <Reicon icon={Printer} size={15} />
       {label}
@@ -53,14 +53,14 @@ export function PrintDossierHeader({
   disclosureStamp?: string;
 }) {
   return (
-    <div className="ad-print-only border-b border-[var(--ad-ink)] pb-4 mb-6">
+    <div className="artha-print-only border-b border-[var(--ad-ink)] pb-4 mb-6">
       <div className="flex items-center justify-between">
         <div>
-          <p className="ad-eyebrow">ARTHADVISOR ARCHITECTURAL DOSSIER</p>
-          <h1 className="ad-display text-2xl mt-1">{title}</h1>
+          <p className="artha-eyebrow">ARTHADVISOR ARCHITECTURAL DOSSIER</p>
+          <h1 className="artha-display text-2xl mt-1">{title}</h1>
           <p className="text-xs text-[var(--ad-graphite)] mt-1">{subtitle}</p>
         </div>
-        <div className="text-right ad-mono text-[11px] text-[var(--ad-graphite)]">
+        <div className="text-right artha-mono text-[11px] text-[var(--ad-graphite)]">
           <div className="flex items-center justify-end gap-1">
             <Reicon icon={FileCheck} size={13} />
             <span>GENERATED {new Date().toISOString().slice(0, 10)}</span>

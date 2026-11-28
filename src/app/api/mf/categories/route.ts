@@ -1,11 +1,15 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getUnifiedCatalog } from '@/lib/mf/catalog';
+import { applyRateLimit } from '@/lib/rateLimit';
 import type { AmfiCategoryScheme } from '@/types/mf';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 export async function GET(req: NextRequest) {
+  const limited = applyRateLimit(req, { bucket: 'mf-categories', limit: 180 });
+  if (limited) return limited;
+
   const categoryFilter = req.nextUrl.searchParams.get('category');
   const planFilter = req.nextUrl.searchParams.get('plan');
   const segmentFilter = (req.nextUrl.searchParams.get('segment') ?? 'all').toLowerCase();

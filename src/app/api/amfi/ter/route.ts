@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { applyRateLimit } from '@/lib/rateLimit';
+import { isPositiveIntString, isValidAmfiMonth } from '@/lib/validation';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -8,15 +10,24 @@ export const dynamic = 'force-dynamic';
  * Fetches AMFI's Total Expense Ratio (Regular & Direct BER + total TER) JSON feed.
  */
 export async function GET(req: NextRequest) {
-  const mfId = req.nextUrl.searchParams.get('mfId');
-  if (!mfId) {
-    return NextResponse.json({ error: 'mfId is required' }, { status: 400 });
+  const limited = applyRateLimit(req, { bucket: 'amfi-ter', limit: 90 });
+  if (limited) return limited;
+
+  const mfId = req.nextUrl.searchParams.get('mfId')?.trim() ?? null;
+  if (!mfId || !isPositiveIntString(mfId)) {
+    return NextResponse.json({ error: 'Valid numeric mfId is required' }, { status: 400 });
   }
 
   const now = new Date();
   const prevMonthDate = new Date(now.getFullYear(), now.getMonth() - 1, 1);
   const defaultMonth = `${String(prevMonthDate.getMonth() + 1).padStart(2, '0')}-${prevMonthDate.getFullYear()}`;
-  const month = req.nextUrl.searchParams.get('month') ?? defaultMonth;
+  const month = (req.nextUrl.searchParams.get('month') ?? defaultMonth).trim();
+  if (!isValidAmfiMonth(month)) {
+    return NextResponse.json(
+      { error: 'Invalid month parameter. Expected MM-YYYY.' },
+      { status: 400 },
+    );
+  }
 
   try {
     const url = `https://www.amfiindia.com/api/populate-te-rdata-revised?MF_ID=${encodeURIComponent(

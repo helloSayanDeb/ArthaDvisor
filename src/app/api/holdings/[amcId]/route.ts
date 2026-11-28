@@ -1,6 +1,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { NextRequest, NextResponse } from 'next/server';
+import { applyRateLimit } from '@/lib/rateLimit';
 import type { FundHoldingsDocument, HoldingsManifest } from '@/types/holdings';
 
 export const runtime = 'nodejs';
@@ -13,9 +14,12 @@ interface AmcShardedFile {
 }
 
 export async function GET(
-  _req: NextRequest,
+  req: NextRequest,
   { params }: { params: Promise<{ amcId: string }> },
 ) {
+  const limited = applyRateLimit(req, { bucket: 'holdings-amc', limit: 180 });
+  if (limited) return limited;
+
   const { amcId: rawKey } = await params;
   const key = decodeURIComponent(rawKey).trim();
 

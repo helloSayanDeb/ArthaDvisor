@@ -5,6 +5,22 @@ import type { EncryptedVaultEnvelope } from '@/types/portfolio';
 export const VAULT_TTL_MS = 6 * 60 * 60 * 1000; // 6 hours
 const VAULT_KEY = 'ad_portfolio_vault';
 
+/**
+ * Non-extractable AES-GCM CryptoKey held strictly in tab memory (AbortController-scoped)
+ * when no Session Lock PIN is supplied. Never exported or written to sessionStorage.
+ */
+let ephemeralMemorySlot: {
+  key: CryptoKey;
+  controller: AbortController;
+} | null = null;
+
+function clearEphemeralMemoryKey(): void {
+  if (ephemeralMemorySlot) {
+    ephemeralMemorySlot.controller.abort();
+    ephemeralMemorySlot = null;
+  }
+}
+
 function uint8ToBase64(bytes: Uint8Array): string {
   let binary = '';
   const chunkSize = 0x8000;
@@ -47,11 +63,33 @@ async function deriveKeyFromPin(pin: string, salt: Uint8Array<ArrayBuffer>): Pro
   );
 }
 
-async function generateEphemeralKey(): Promise<CryptoKey> {
-  return crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, true, ['encrypt', 'decrypt']);
+async function createMemoryEphemeralKey(): Promise<CryptoKey> {
+  clearEphemeralMemoryKey();
+  // extractable = false ensures the key can never be serialized even by page scripts
+  const key = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, false, [
+    'encrypt',
+    'decrypt',
+  ]);
+  const controller = new AbortController();
+  controller.signal.addEventListener(
+    'abort',
+    () => {
+      if (ephemeralMemorySlot?.controller === controller) {
+        ephemeralMemorySlot = null;
+      }
+    },
+    { once: true },
+  );
+  ephemeralMemorySlot = { key, controller };
+  return key;
+}
+
+export function hasActiveEphemeralKey(): boolean {
+  return Boolean(ephemeralMemorySlot && !ephemeralMemorySlot.controller.signal.aborted);
 }
 
 export function purgeVault(): void {
+  clearEphemeralMemoryKey();
   try {
     sessionStorage.removeItem(VAULT_KEY);
   } catch {
@@ -191,17 +229,16 @@ export async function encryptVaultData(data: unknown, pin?: string): Promise<voi
 
   let key: CryptoKey;
   let saltBase64: string | undefined;
-  let ephemeralJwk: JsonWebKey | undefined;
   let pinProtected = false;
 
   if (cleanPin.length > 0) {
+    clearEphemeralMemoryKey();
     const salt = crypto.getRandomValues(new Uint8Array(16));
     key = await deriveKeyFromPin(cleanPin, salt);
     saltBase64 = uint8ToBase64(salt);
     pinProtected = true;
   } else {
-    key = await generateEphemeralKey();
-    ephemeralJwk = await crypto.subtle.exportKey('jwk', key);
+    key = await createMemoryEphemeralKey();
   }
 
   const ciphertext = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, plaintext);
@@ -214,7 +251,6 @@ export async function encryptVaultData(data: unknown, pin?: string): Promise<voi
     ciphertextBase64: uint8ToBase64(new Uint8Array(ciphertext)),
     pinProtected,
     ...(saltBase64 ? { saltBase64 } : {}),
-    ...(ephemeralJwk ? { ephemeralJwk } : {}),
     lastActivityAt: now,
     expiresAt: now + VAULT_TTL_MS,
   };
@@ -239,14 +275,10 @@ export async function decryptVaultData<T>(pin?: string): Promise<T | null> {
       const salt = base64ToUint8(envelope.saltBase64);
       key = await deriveKeyFromPin(pin.trim(), salt);
     } else {
-      if (!envelope.ephemeralJwk) return null;
-      key = await crypto.subtle.importKey(
-        'jwk',
-        envelope.ephemeralJwk,
-        { name: 'AES-GCM', length: 256 },
-        false,
-        ['decrypt'],
-      );
+      if (!ephemeralMemorySlot || ephemeralMemorySlot.controller.signal.aborted) {
+        return null;
+      }
+      key = ephemeralMemorySlot.key;
     }
 
     const iv = base64ToUint8(envelope.ivBase64);

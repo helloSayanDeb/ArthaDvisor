@@ -37,7 +37,7 @@ export class ErrorBoundary extends Component<Props, State> {
               <button
                 type="button"
                 onClick={() => this.setState({ error: null })}
-                className="ad-btn-outline text-sm"
+                className="artha-btn-outline text-sm"
               >
                 <Reicon icon={Refresh} size={15} />
                 Try again

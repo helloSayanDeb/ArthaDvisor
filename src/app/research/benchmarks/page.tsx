@@ -221,8 +221,8 @@ function BenchmarksInner() {
     <div className="p-5 sm:p-8 max-w-6xl mx-auto">
       <div className="flex flex-wrap items-end justify-between gap-4 mb-6">
         <div>
-          <p className="ad-eyebrow mb-1.5">(05.7) // BENCHMARKS &amp; ADVANCE TOOLS</p>
-          <h1 className="ad-display text-2xl sm:text-3xl">
+          <p className="artha-eyebrow mb-1.5">(05.7) // BENCHMARKS &amp; ADVANCE TOOLS</p>
+          <h1 className="artha-display text-2xl sm:text-3xl">
             Benchmarks, Asset Classes, PPF vs ELSS &amp; Liquid vs Savings
           </h1>
         </div>
@@ -245,7 +245,7 @@ function BenchmarksInner() {
             role="tab"
             aria-selected={view === t.id}
             onClick={() => setView(t.id as BenchmarkView)}
-            className={`ad-chip text-xs ${view === t.id ? 'active' : ''}`}
+            className={`artha-chip text-xs ${view === t.id ? 'active' : ''}`}
           >
             {t.label}
           </button>
@@ -254,39 +254,39 @@ function BenchmarksInner() {
 
       {view === 'ppf-elss' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          <div className="ad-sheet lg:col-span-4 flex flex-col gap-4">
+          <div className="artha-sheet lg:col-span-4 flex flex-col gap-4">
             <label className="flex flex-col gap-1.5">
-              <span className="ad-eyebrow">Annual 80C Deposit (₹, max ₹1.5L)</span>
-              <NumericInput min={500} max={150000} step={5000} value={ppfAnnual} onValueChange={setPpfAnnual} className="ad-input" />
+              <span className="artha-eyebrow">Annual 80C Deposit (₹, max ₹1.5L)</span>
+              <NumericInput min={500} max={150000} step={5000} value={ppfAnnual} onValueChange={setPpfAnnual} className="artha-input" />
             </label>
             <label className="flex flex-col gap-1.5">
-              <span className="ad-eyebrow">Horizon (Years, min 15 for full PPF)</span>
-              <NumericInput min={3} max={35} value={ppfYears} onValueChange={setPpfYears} className="ad-input" />
+              <span className="artha-eyebrow">Horizon (Years, min 15 for full PPF)</span>
+              <NumericInput min={3} max={35} value={ppfYears} onValueChange={setPpfYears} className="artha-input" />
             </label>
             <div className="grid grid-cols-2 gap-3">
               <label className="flex flex-col gap-1.5">
-                <span className="ad-eyebrow">PPF Rate (%)</span>
-                <NumericInput step={0.1} value={ppfRate} onValueChange={setPpfRate} className="ad-input" />
+                <span className="artha-eyebrow">PPF Rate (%)</span>
+                <NumericInput step={0.1} value={ppfRate} onValueChange={setPpfRate} className="artha-input" />
               </label>
               <label className="flex flex-col gap-1.5">
-                <span className="ad-eyebrow">ELSS CAGR (%)</span>
-                <NumericInput step={0.5} value={elssRate} onValueChange={setElssRate} className="ad-input" />
+                <span className="artha-eyebrow">ELSS CAGR (%)</span>
+                <NumericInput step={0.5} value={elssRate} onValueChange={setElssRate} className="artha-input" />
               </label>
             </div>
-            <div className="ad-tile grid grid-cols-2 gap-3">
+            <div className="artha-tile grid grid-cols-2 gap-3">
               <div>
-                <p className="ad-eyebrow text-[10px]">PPF MATURITY (TAX-FREE)</p>
-                <p className="ad-num text-lg font-semibold">{formatInr(ppfElssResult.ppfMaturityValue)}</p>
+                <p className="artha-eyebrow text-[10px]">PPF MATURITY (TAX-FREE)</p>
+                <p className="artha-num text-lg font-semibold">{formatInr(ppfElssResult.ppfMaturityValue)}</p>
               </div>
               <div>
-                <p className="ad-eyebrow text-[10px]">ELSS POST-LTCG</p>
-                <p className="ad-num text-lg font-semibold text-[var(--ad-blue)]">
+                <p className="artha-eyebrow text-[10px]">ELSS POST-LTCG</p>
+                <p className="artha-num text-lg font-semibold text-[var(--ad-blue)]">
                   {formatInr(ppfElssResult.elssPostTaxMaturityValue)}
                 </p>
               </div>
               <div className="col-span-2">
-                <p className="ad-eyebrow text-[10px]">NET ELSS ADVANTAGE (AFTER 12.5% LTCG + CESS)</p>
-                <p className="ad-num text-lg font-semibold text-[var(--ad-positive)]">
+                <p className="artha-eyebrow text-[10px]">NET ELSS ADVANTAGE (AFTER 12.5% LTCG + CESS)</p>
+                <p className="artha-num text-lg font-semibold text-[var(--ad-positive)]">
                   {formatInr(ppfElssResult.elssNetAdvantage)}
                 </p>
               </div>
@@ -316,18 +316,18 @@ function BenchmarksInner() {
 
       {view === 'liquid-savings' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          <div className="ad-sheet lg:col-span-5 flex flex-col gap-4">
+          <div className="artha-sheet lg:col-span-5 flex flex-col gap-4">
             <label className="flex flex-col gap-1.5">
-              <span className="ad-eyebrow">Parking Corpus (₹)</span>
-              <NumericInput step={10000} value={liqCorpus} onValueChange={setLiqCorpus} className="ad-input" />
+              <span className="artha-eyebrow">Parking Corpus (₹)</span>
+              <NumericInput step={10000} value={liqCorpus} onValueChange={setLiqCorpus} className="artha-input" />
             </label>
             <div className="grid grid-cols-2 gap-3">
               <label className="flex flex-col gap-1.5">
-                <span className="ad-eyebrow">Years</span>
-                <NumericInput min={1} max={20} value={liqYears} onValueChange={setLiqYears} className="ad-input" />
+                <span className="artha-eyebrow">Years</span>
+                <NumericInput min={1} max={20} value={liqYears} onValueChange={setLiqYears} className="artha-input" />
               </label>
               <div className="flex flex-col gap-1.5">
-                <span className="ad-eyebrow">Tax Slab (%)</span>
+                <span className="artha-eyebrow">Tax Slab (%)</span>
                 <BlueprintSelect
                   ariaLabel="Tax Slab"
                   value={String(slabPct)}
@@ -341,36 +341,36 @@ function BenchmarksInner() {
             </div>
             <div className="grid grid-cols-2 gap-3">
               <label className="flex flex-col gap-1.5">
-                <span className="ad-eyebrow">Savings Rate (%)</span>
-                <NumericInput step={0.25} value={savRate} onValueChange={setSavRate} className="ad-input" />
+                <span className="artha-eyebrow">Savings Rate (%)</span>
+                <NumericInput step={0.25} value={savRate} onValueChange={setSavRate} className="artha-input" />
               </label>
               <label className="flex flex-col gap-1.5">
-                <span className="ad-eyebrow">Liquid MF Return (%)</span>
-                <NumericInput step={0.25} value={liqRate} onValueChange={setLiqRate} className="ad-input" />
+                <span className="artha-eyebrow">Liquid MF Return (%)</span>
+                <NumericInput step={0.25} value={liqRate} onValueChange={setLiqRate} className="artha-input" />
               </label>
             </div>
           </div>
 
-          <div className="ad-sheet lg:col-span-7 grid grid-cols-2 gap-4 content-start">
-            <div className="ad-tile">
-              <p className="ad-eyebrow text-[10px]">SAVINGS BANK POST-TAX</p>
-              <p className="ad-num text-2xl font-semibold">{formatInr(liqSavResult.savingsPostTaxValue)}</p>
-              <p className="ad-mono text-[10px] text-[var(--ad-muted)] mt-1">
+          <div className="artha-sheet lg:col-span-7 grid grid-cols-2 gap-4 content-start">
+            <div className="artha-tile">
+              <p className="artha-eyebrow text-[10px]">SAVINGS BANK POST-TAX</p>
+              <p className="artha-num text-2xl font-semibold">{formatInr(liqSavResult.savingsPostTaxValue)}</p>
+              <p className="artha-mono text-[10px] text-[var(--ad-muted)] mt-1">
                 Annual interest TDS/80TTA drag included
               </p>
             </div>
-            <div className="ad-tile">
-              <p className="ad-eyebrow text-[10px]">LIQUID MF POST-TAX</p>
-              <p className="ad-num text-2xl font-semibold text-[var(--ad-blue)]">
+            <div className="artha-tile">
+              <p className="artha-eyebrow text-[10px]">LIQUID MF POST-TAX</p>
+              <p className="artha-num text-2xl font-semibold text-[var(--ad-blue)]">
                 {formatInr(liqSavResult.liquidPostTaxValue)}
               </p>
-              <p className="ad-mono text-[10px] text-[var(--ad-muted)] mt-1">
+              <p className="artha-mono text-[10px] text-[var(--ad-muted)] mt-1">
                 Tax deferred until redemption
               </p>
             </div>
-            <div className="ad-tile col-span-2">
-              <p className="ad-eyebrow text-[10px]">LIQUID MF NET ADVANTAGE</p>
-              <p className="ad-num text-2xl font-semibold text-[var(--ad-positive)]">
+            <div className="artha-tile col-span-2">
+              <p className="artha-eyebrow text-[10px]">LIQUID MF NET ADVANTAGE</p>
+              <p className="artha-num text-2xl font-semibold text-[var(--ad-positive)]">
                 +{formatInr(liqSavResult.postTaxGainAdvantage)}
               </p>
             </div>
@@ -380,7 +380,7 @@ function BenchmarksInner() {
 
       {view !== 'ppf-elss' && view !== 'liquid-savings' && (
         <div className="flex flex-col gap-5">
-          <div className="ad-sheet flex flex-col gap-4">
+          <div className="artha-sheet flex flex-col gap-4">
             <div className="flex flex-wrap gap-1.5">
               {PRESET_BENCHMARKS.map((b) => (
                 <button
@@ -388,7 +388,7 @@ function BenchmarksInner() {
                   type="button"
                   aria-pressed={benchmarkA?.schemeCode === b.schemeCode}
                   onClick={() => setBenchmarkA(b)}
-                  className="ad-chip text-xs"
+                  className="artha-chip text-xs"
                 >
                   {b.schemeName.replace(/ - Direct Plan.*$/i, '')}
                 </button>
@@ -397,18 +397,18 @@ function BenchmarksInner() {
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <span className="ad-eyebrow block mb-1.5">Benchmark Proxy A</span>
+                <span className="artha-eyebrow block mb-1.5">Benchmark Proxy A</span>
                 <SchemeSearchCombobox value={benchmarkA} onChange={setBenchmarkA} showFilters={false} />
               </div>
               {view === 'rolling' && (
                 <div>
-                  <span className="ad-eyebrow block mb-1.5">Benchmark Proxy B (Compare)</span>
+                  <span className="artha-eyebrow block mb-1.5">Benchmark Proxy B (Compare)</span>
                   <SchemeSearchCombobox value={benchmarkB} onChange={setBenchmarkB} showFilters={false} />
                 </div>
               )}
               {(view === 'monitor' || view === 'swp-stp') && (
                 <div>
-                  <span className="ad-eyebrow block mb-1.5">Compare Mutual Fund / Source Fund (Optional)</span>
+                  <span className="artha-eyebrow block mb-1.5">Compare Mutual Fund / Source Fund (Optional)</span>
                   <SchemeSearchCombobox value={fund} onChange={setFund} showFilters={false} />
                 </div>
               )}
@@ -416,18 +416,18 @@ function BenchmarksInner() {
 
             <div className="flex flex-wrap items-end gap-3">
               <div className="flex flex-col gap-1">
-                <span className="ad-eyebrow">From</span>
+                <span className="artha-eyebrow">From</span>
                 <BlueprintDatePicker ariaLabel="From Date" value={startDate} onChange={setStartDate} className="w-40" />
               </div>
               <div className="flex flex-col gap-1">
-                <span className="ad-eyebrow">To</span>
+                <span className="artha-eyebrow">To</span>
                 <BlueprintDatePicker ariaLabel="To Date" value={endDate} onChange={setEndDate} className="w-40" />
               </div>
               <label className="flex flex-col gap-1">
-                <span className="ad-eyebrow">Monthly Amount (₹)</span>
-                <NumericInput step={1000} value={amount} onValueChange={setAmount} className="ad-input w-36 text-xs" />
+                <span className="artha-eyebrow">Monthly Amount (₹)</span>
+                <NumericInput step={1000} value={amount} onValueChange={setAmount} className="artha-input w-36 text-xs" />
               </label>
-              <button type="button" onClick={runBenchmarkAnalysis} disabled={loading} className="ad-btn">
+              <button type="button" onClick={runBenchmarkAnalysis} disabled={loading} className="artha-btn">
                 {loading ? 'Fetching Benchmarks…' : 'Run Live Benchmark Analysis'}
               </button>
             </div>
@@ -452,9 +452,9 @@ function BenchmarksInner() {
                     ]
                   : []),
               ].map(([lbl, val]) => (
-                <div key={String(lbl)} className="ad-sheet">
-                  <p className="ad-eyebrow text-[10px] mb-1">{lbl}</p>
-                  <p className="ad-num text-xl font-semibold text-[var(--ad-blue)]">{val}</p>
+                <div key={String(lbl)} className="artha-sheet">
+                  <p className="artha-eyebrow text-[10px] mb-1">{lbl}</p>
+                  <p className="artha-num text-xl font-semibold text-[var(--ad-blue)]">{val}</p>
                 </div>
               ))}
             </div>
@@ -462,18 +462,18 @@ function BenchmarksInner() {
 
           {view === 'sip-lumpsum' && sipLumpOut && (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-              <div className="ad-sheet">
-                <p className="ad-eyebrow mb-2">BENCHMARK HISTORICAL SIP</p>
-                <p className="ad-num text-2xl font-semibold text-[var(--ad-blue)]">
+              <div className="artha-sheet">
+                <p className="artha-eyebrow mb-2">BENCHMARK HISTORICAL SIP</p>
+                <p className="artha-num text-2xl font-semibold text-[var(--ad-blue)]">
                   {formatInr(sipLumpOut.sip.currentValue)}
                 </p>
                 <p className="text-xs text-[var(--ad-graphite)] mt-1">
                   Invested {formatInr(sipLumpOut.sip.totalInvested)} · XIRR {formatPct(sipLumpOut.sip.xirrPct, 2)}
                 </p>
               </div>
-              <div className="ad-sheet">
-                <p className="ad-eyebrow mb-2">BENCHMARK HISTORICAL LUMPSUM</p>
-                <p className="ad-num text-2xl font-semibold text-[var(--ad-positive)]">
+              <div className="artha-sheet">
+                <p className="artha-eyebrow mb-2">BENCHMARK HISTORICAL LUMPSUM</p>
+                <p className="artha-num text-2xl font-semibold text-[var(--ad-positive)]">
                   {formatInr(sipLumpOut.lumpsum.currentValue)}
                 </p>
                 <p className="text-xs text-[var(--ad-graphite)] mt-1">
@@ -498,9 +498,9 @@ function BenchmarksInner() {
 
           {view === 'swp-stp' && swpStpOut && (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-              <div className="ad-sheet">
-                <p className="ad-eyebrow mb-2">BENCHMARK SWP RESULT</p>
-                <p className="ad-num text-xl font-semibold text-[var(--ad-blue)]">
+              <div className="artha-sheet">
+                <p className="artha-eyebrow mb-2">BENCHMARK SWP RESULT</p>
+                <p className="artha-num text-xl font-semibold text-[var(--ad-blue)]">
                   Closing: {formatInr(swpStpOut.swp.closingValue)}
                 </p>
                 <p className="text-xs text-[var(--ad-graphite)] mt-1">
@@ -508,9 +508,9 @@ function BenchmarksInner() {
                 </p>
               </div>
               {swpStpOut.stp && (
-                <div className="ad-sheet">
-                  <p className="ad-eyebrow mb-2">BENCHMARK STP RESULT</p>
-                  <p className="ad-num text-xl font-semibold text-[var(--ad-positive)]">
+                <div className="artha-sheet">
+                  <p className="artha-eyebrow mb-2">BENCHMARK STP RESULT</p>
+                  <p className="artha-num text-xl font-semibold text-[var(--ad-positive)]">
                     Combined: {formatInr(swpStpOut.stp.combinedClosingValue)}
                   </p>
                   <p className="text-xs text-[var(--ad-graphite)] mt-1">

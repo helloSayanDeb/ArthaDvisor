@@ -4,7 +4,6 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent } f
 import Link from 'next/link';
 import {
   AlertTriangle,
-  ArrowRightUp,
   CheckCircle,
   Clock,
   InfoCircle,
@@ -15,19 +14,22 @@ import {
   ShieldLock,
   Trash,
   Unlock,
-  Upload,
 } from 'reicon-react';
 import { BlueprintChartFrame } from '@/components/BlueprintChartFrame';
 import { BlueprintSelect } from '@/components/BlueprintSelect';
+import { MetricTooltip } from '@/components/MetricTooltip';
 import { NumericInput } from '@/components/NumericInput';
 import { SchemeSearchCombobox } from '@/components/SchemeSearchCombobox';
 import { Reicon } from '@/components/icons/Reicon';
-import { parseCasPdf } from '@/features/portfolio-xray/helpers/casParser';
+import { CasGuidedFlow } from '@/features/portfolio-xray/components/CasGuidedFlow';
+import { ImportPortfolioTab } from '@/features/portfolio-xray/components/ImportPortfolioTab';
+import { parseCasPdf, type CasParseProgress } from '@/features/portfolio-xray/helpers/casParser';
 import {
   decryptVaultData,
   encryptVaultData,
   formatVaultCountdown,
   getVaultRemainingMs,
+  hasActiveEphemeralKey,
   purgeVault,
   readVaultEnvelopeMeta,
   startIdleTimer,
@@ -144,6 +146,7 @@ export function PortfolioXRayWorkspace() {
   const [casFile, setCasFile] = useState<File | null>(null);
   const [casPassword, setCasPassword] = useState('');
   const [parsingCas, setParsingCas] = useState(false);
+  const [casProgress, setCasProgress] = useState<CasParseProgress | null>(null);
 
   // Manual builder state
   const [manualScheme, setManualScheme] = useState<MfSchemeSummary | null>(null);
@@ -203,6 +206,13 @@ export function PortfolioXRayWorkspace() {
         Promise.resolve().then(() => {
           setVaultLocked(true);
           setRemainingMs(getVaultRemainingMs());
+        });
+      } else if (!hasActiveEphemeralKey()) {
+        purgeVault();
+        Promise.resolve().then(() => {
+          setStatusMsg(
+            'Unpinned memory-key session cleared on reload. Set a 4–6 digit Session Lock PIN to persist encrypted data across refreshes.',
+          );
         });
       } else {
         decryptVaultData<{
@@ -354,12 +364,19 @@ export function PortfolioXRayWorkspace() {
       return;
     }
     setParsingCas(true);
+    setCasProgress({
+      stage: 'opening',
+      currentPage: 0,
+      totalPages: 0,
+      pct: 5,
+      message: 'Reading CAS PDF bytes locally…',
+    });
     setErrorMsg('');
     setStatusMsg('');
     setWarnings([]);
     try {
       const buf = new Uint8Array(await casFile.arrayBuffer());
-      const parsed = await parseCasPdf(buf, casPassword);
+      const parsed = await parseCasPdf(buf, casPassword, (p) => setCasProgress(p));
       setWarnings(parsed.warnings);
       if (parsed.holdings.length > 0) {
         // Encrypt and persist to sessionStorage BEFORE updating investor UI state so DOM + vault stay atomic
@@ -375,6 +392,7 @@ export function PortfolioXRayWorkspace() {
       setErrorMsg(err instanceof Error ? err.message : 'Failed to parse CAS PDF.');
     } finally {
       setParsingCas(false);
+      setCasProgress(null);
     }
   }
 
@@ -573,8 +591,8 @@ export function PortfolioXRayWorkspace() {
       {/* Page Header & Ephemeral Security Bar */}
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6">
         <div>
-          <p className="ad-eyebrow mb-1.5">(03) // PORTFOLIO X-RAY &amp; OVERLAP ANALYZER</p>
-          <h1 className="ad-display text-3xl sm:text-4xl">
+          <p className="artha-eyebrow mb-1.5">(03) // PORTFOLIO X-RAY &amp; OVERLAP ANALYZER</p>
+          <h1 className="artha-display text-3xl sm:text-4xl">
             <span className="text-[var(--ad-muted)]">Ephemeral</span> Portfolio X-Ray
           </h1>
           <p className="text-sm text-[var(--ad-graphite)] mt-1.5 max-w-2xl">
@@ -583,8 +601,8 @@ export function PortfolioXRayWorkspace() {
           </p>
         </div>
 
-        <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2 ad-no-print">
-          <div className="ad-pill self-start sm:self-auto" role="status" aria-live="polite">
+        <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2 artha-no-print">
+          <div className="artha-pill self-start sm:self-auto" role="status" aria-live="polite">
             <Reicon icon={Clock} size={13} />
             <span>
               {holdings.length > 0 && remainingMs > 0
@@ -597,7 +615,7 @@ export function PortfolioXRayWorkspace() {
               <button
                 type="button"
                 onClick={handleLockVaultNow}
-                className="ad-btn-outline text-xs"
+                className="artha-btn-outline text-xs"
               >
                 <Reicon icon={Lock} size={14} />
                 Lock Vault
@@ -607,7 +625,7 @@ export function PortfolioXRayWorkspace() {
               type="button"
               onClick={handlePurgeNow}
               disabled={holdings.length === 0 && !vaultLocked}
-              className="ad-btn-outline text-xs text-[var(--ad-critical)] border-[var(--ad-critical)]/30"
+              className="artha-btn-outline text-xs text-[var(--ad-critical)] border-[var(--ad-critical)]/30"
             >
               <Reicon icon={Trash} size={14} />
               Purge Session Now
@@ -620,14 +638,14 @@ export function PortfolioXRayWorkspace() {
       {/* Prominent SEBI Disclosure Stamp */}
       <div
         data-testid="disclosure-stamp"
-        className="ad-tile mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-[var(--ad-blue-soft)] border-[var(--ad-blue-border)]"
+        className="artha-tile mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-[var(--ad-blue-soft)] border-[var(--ad-blue-border)]"
       >
-        <div className="flex items-center gap-2 text-xs ad-mono text-[var(--ad-blue)]">
+        <div className="flex items-center gap-2 text-xs artha-mono text-[var(--ad-blue)]">
           <Reicon icon={ShieldCheck} size={16} />
           <span>{disclosureStampText}</span>
         </div>
         {manifest?.lastCheckedAt && (
-          <span className="ad-mono text-[11px] text-[var(--ad-graphite)]">
+          <span className="artha-mono text-[11px] text-[var(--ad-graphite)]">
             CRON CHECKED: {manifest.lastCheckedAt.slice(0, 16).replace('T', ' ')} UTC ·{' '}
             {Object.keys(manifest.amcStatuses).length} AMFI AMCs INDEXED
           </span>
@@ -636,7 +654,7 @@ export function PortfolioXRayWorkspace() {
 
       {/* PIN Unlock Prompt if session was PIN-locked */}
       {vaultLocked && (
-        <div className="ad-sheet mb-6 border-[var(--ad-blue)] bg-[var(--ad-blue-soft)]">
+        <div className="artha-sheet mb-6 border-[var(--ad-blue)] bg-[var(--ad-blue-soft)]">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="flex items-start gap-3">
               <Reicon icon={ShieldLock} size={22} className="text-[var(--ad-blue)] shrink-0 mt-0.5" />
@@ -654,10 +672,10 @@ export function PortfolioXRayWorkspace() {
                 value={unlockPinInput}
                 onChange={(e) => setUnlockPinInput(e.target.value)}
                 placeholder="Session PIN"
-                className="ad-input w-36"
+                className="artha-input w-36"
                 aria-label="Unlock Session PIN"
               />
-              <button type="button" onClick={handleUnlockVault} className="ad-btn text-xs">
+              <button type="button" onClick={handleUnlockVault} className="artha-btn text-xs">
                 <Reicon icon={Unlock} size={14} />
                 Unlock
               </button>
@@ -667,7 +685,7 @@ export function PortfolioXRayWorkspace() {
       )}
 
       {/* Input / Builder Sheet */}
-      <section className="ad-sheet mb-6 ad-no-print" aria-label="Portfolio input options">
+      <section className="artha-sheet mb-6 artha-no-print" aria-label="Portfolio input options">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--ad-rule)] pb-4 mb-5">
           <div className="flex flex-wrap gap-2" role="tablist">
             {(
@@ -683,223 +701,141 @@ export function PortfolioXRayWorkspace() {
                 role="tab"
                 aria-selected={inputTab === t.id}
                 onClick={() => setInputTab(t.id)}
-                className={`ad-chip text-xs ${inputTab === t.id ? 'active' : ''}`}
+                className={`artha-chip text-xs ${inputTab === t.id ? 'active' : ''}`}
               >
                 {t.label}
               </button>
             ))}
           </div>
 
-          <button type="button" onClick={handleLoadSample} className="ad-btn-outline text-xs">
+          <button type="button" onClick={handleLoadSample} className="artha-btn-outline text-xs">
             Load Sample 3-Fund Portfolio
           </button>
         </div>
 
         {inputTab === 'cas' && (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            <div className="lg:col-span-5 ad-tile flex flex-col gap-3">
-              <p className="ad-eyebrow">OFFICIAL GUIDED CAS WORKFLOW (ZERO-PAN SERVER RULE)</p>
-              <p className="text-xs text-[var(--ad-graphite)] leading-relaxed">
-                SEBI/RBI rules prohibit fetching personal mutual fund holdings using only a PAN
-                without OTP. Request your official CAS PDF directly and drop it here — decryption
-                runs 100% locally via <code className="ad-mono">pdfjs-dist</code>.
-              </p>
-              <ol className="text-xs text-[var(--ad-ink)] space-y-2 list-decimal pl-4">
-                <li>
-                  Request a <strong>Detailed CAS</strong> (Summary or Detailed PDF) via{' '}
-                  <a
-                    href="https://www.camsonline.com/Investors/Statements/Consolidated-Account-Statement"
-                    target="_blank"
-                    rel="noreferrer"
-                    className="text-[var(--ad-blue)] underline inline-flex items-center gap-0.5"
-                  >
-                    CAMS Online <Reicon icon={ArrowRightUp} size={12} />
-                  </a>
-                  ,{' '}
-                  <a
-                    href="https://mfs.kfintech.com/investor/General/ConsolidatedAccountStatement"
-                    target="_blank"
-                    rel="noreferrer"
-                    className="text-[var(--ad-blue)] underline inline-flex items-center gap-0.5"
-                  >
-                    KFintech <Reicon icon={ArrowRightUp} size={12} />
-                  </a>
-                  , or{' '}
-                  <a
-                    href="https://www.mfcentral.com/"
-                    target="_blank"
-                    rel="noreferrer"
-                    className="text-[var(--ad-blue)] underline inline-flex items-center gap-0.5"
-                  >
-                    MFCentral <Reicon icon={ArrowRightUp} size={12} />
-                  </a>
-                  .
-                </li>
-                <li>Download the password-protected PDF from your email inbox.</li>
-                <li>Select the PDF below and enter your CAS password (never leaves your tab).</li>
-              </ol>
-            </div>
-
-            <div className="lg:col-span-7 flex flex-col gap-4">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <label className="flex flex-col gap-1.5 cursor-pointer">
-                  <span className="ad-eyebrow">CAS PDF File</span>
-                  <input
-                    type="file"
-                    accept=".pdf,application/pdf"
-                    onChange={(e) => setCasFile(e.target.files?.[0] ?? null)}
-                    className="sr-only"
-                  />
-                  <span className="ad-input flex items-center justify-between gap-2 text-xs py-2.5 hover:border-[var(--ad-blue)] transition-colors">
-                    <span className="truncate ad-mono text-[var(--ad-ink)]">
-                      {casFile ? casFile.name : 'Choose CAMS / KFintech PDF…'}
-                    </span>
-                    <span className="ad-pill text-[10px] shrink-0">Browse</span>
-                  </span>
-                </label>
-
-                <label className="flex flex-col gap-1.5">
-                  <span className="ad-eyebrow">CAS PDF Password</span>
-                  <input
-                    type="password"
-                    value={casPassword}
-                    onChange={(e) => setCasPassword(e.target.value)}
-                    placeholder="PAN + DOB / Mailback password"
-                    className="ad-input"
-                  />
-                </label>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-end">
-                <label className="flex flex-col gap-1.5">
-                  <span className="ad-eyebrow">Optional Session Lock PIN (4–6 digits)</span>
-                  <div className="relative">
-                    <input
-                      type="password"
-                      maxLength={6}
-                      value={sessionPin}
-                      onChange={(e) => updateSessionPin(e.target.value)}
-                      placeholder="Leave blank for tab-key mode"
-                      className="ad-input pr-9"
-                    />
-                    <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--ad-muted)]">
-                      <Reicon icon={Lock} size={15} />
-                    </span>
-                  </div>
-                </label>
-
-                <button
-                  type="button"
-                  onClick={handleParseCas}
-                  disabled={parsingCas || !casFile}
-                  className="ad-btn"
-                >
-                  <Reicon icon={Upload} size={16} />
-                  {parsingCas ? 'Decrypting CAS Locally…' : 'Decrypt & Analyze CAS Locally'}
-                </button>
-              </div>
-            </div>
-          </div>
+          <CasGuidedFlow
+            casFile={casFile}
+            onSelectFile={setCasFile}
+            casPassword={casPassword}
+            onChangePassword={setCasPassword}
+            sessionPin={sessionPin}
+            onChangeSessionPin={updateSessionPin}
+            parsingCas={parsingCas}
+            casProgress={casProgress}
+            hasLoadedHoldings={holdings.length > 0}
+            onParseCas={handleParseCas}
+          />
         )}
 
         {inputTab === 'manual' && (
-          <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
-            <div className="md:col-span-5">
-              <span className="ad-eyebrow block mb-1.5">Search Scheme (AMFI / MFAPI)</span>
-              <SchemeSearchCombobox value={manualScheme} onChange={setManualScheme} />
+          <div className="flex flex-col gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
+              <div className="md:col-span-6">
+                <span className="artha-eyebrow block mb-1.5">Search Scheme (AMFI / MFAPI)</span>
+                <SchemeSearchCombobox
+                  value={manualScheme}
+                  onChange={(s) => {
+                    setManualScheme(s);
+                    if (s && (s.planType === 'Direct' || s.planType === 'Regular')) {
+                      setManualPlan(s.planType);
+                    }
+                  }}
+                />
+              </div>
+              <label className="md:col-span-2 flex flex-col gap-1.5">
+                <span className="artha-eyebrow">Current Value (₹)</span>
+                <NumericInput
+                  min={100}
+                  step={1000}
+                  value={manualMarketVal}
+                  onValueChange={setManualMarketVal}
+                  className="artha-input"
+                />
+              </label>
+              <label className="md:col-span-2 flex flex-col gap-1.5">
+                <span className="artha-eyebrow">Invested / Cost (₹)</span>
+                <NumericInput
+                  min={0}
+                  step={1000}
+                  value={manualCostVal}
+                  onValueChange={setManualCostVal}
+                  className="artha-input"
+                />
+              </label>
+              <div className="md:col-span-2 flex flex-col gap-1.5">
+                <span className="artha-eyebrow">Plan</span>
+                <BlueprintSelect
+                  ariaLabel="Manual Holding Plan"
+                  value={manualPlan}
+                  onChange={(v) => setManualPlan(v as 'Direct' | 'Regular')}
+                  options={[
+                    { value: 'Direct', label: 'Direct' },
+                    { value: 'Regular', label: 'Regular' },
+                  ]}
+                />
+              </div>
             </div>
-            <label className="md:col-span-2 flex flex-col gap-1.5">
-              <span className="ad-eyebrow">Current Value (₹)</span>
-              <NumericInput
-                min={100}
-                step={1000}
-                value={manualMarketVal}
-                onValueChange={setManualMarketVal}
-                className="ad-input"
-              />
-            </label>
-            <label className="md:col-span-2 flex flex-col gap-1.5">
-              <span className="ad-eyebrow">Cost Value (₹)</span>
-              <NumericInput
-                min={0}
-                step={1000}
-                value={manualCostVal}
-                onValueChange={setManualCostVal}
-                className="ad-input"
-              />
-            </label>
-            <div className="md:col-span-2 flex flex-col gap-1.5">
-              <span className="ad-eyebrow">Plan</span>
-              <BlueprintSelect
-                ariaLabel="Manual Holding Plan"
-                value={manualPlan}
-                onChange={(v) => setManualPlan(v as 'Direct' | 'Regular')}
-                options={[
-                  { value: 'Direct', label: 'Direct' },
-                  { value: 'Regular', label: 'Regular' },
-                ]}
-              />
-            </div>
-            <div className="md:col-span-2">
+
+            <div className="artha-tile p-3.5 flex flex-wrap items-center justify-between gap-3">
+              <div className="text-xs min-w-0 flex-1">
+                {manualScheme ? (
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="artha-pill text-[10px]">Ready to Add</span>
+                    <span className="font-medium text-[var(--ad-ink)] truncate max-w-md">
+                      {manualScheme.schemeName}
+                    </span>
+                    <span className="artha-mono text-[11px] text-[var(--ad-graphite)]">
+                      {manualPlan} · Gain {manualMarketVal >= manualCostVal ? '+' : ''}
+                      {formatInr(manualMarketVal - manualCostVal)}
+                      {manualCostVal > 0
+                        ? ` (${formatPct(((manualMarketVal - manualCostVal) / manualCostVal) * 100)})`
+                        : ''}
+                    </span>
+                  </div>
+                ) : (
+                  <span className="artha-mono text-[var(--ad-muted)]">
+                    Step 1: Search &amp; pick any Indian mutual fund scheme above, then click Add Fund to Portfolio.
+                  </span>
+                )}
+              </div>
+
               <button
                 type="button"
                 onClick={handleAddManual}
                 disabled={!manualScheme}
-                className="ad-btn w-full"
+                className="artha-btn shrink-0"
               >
                 <Reicon icon={Plus} size={16} />
-                Add Fund
+                Add Fund to Portfolio
               </button>
             </div>
           </div>
         )}
 
         {inputTab === 'import' && (
-          <div className="flex flex-col gap-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="ad-eyebrow">
-                Paste RFC-4180 CSV or JSON (`ParsedCasResult` / holdings array)
-              </span>
-              <label className="ad-btn-outline text-xs cursor-pointer">
-                <Reicon icon={Upload} size={14} />
-                Upload .csv / .json File
-                <input
-                  type="file"
-                  accept=".csv,.json,text/csv,application/json"
-                  onChange={handleImportFile}
-                  className="ad-sr"
-                />
-              </label>
-            </div>
-            <textarea
-              rows={5}
-              value={importText}
-              onChange={(e) => setImportText(e.target.value)}
-              placeholder="schemeCode,schemeName,folioNumber,isin,amcName,planType,category,units,nav,navDate,costValue,marketValue&#10;122639,&quot;Parag Parikh Flexi Cap Fund - Direct Plan - Growth&quot;,..."
-              className="ad-input font-mono text-xs min-h-[110px]"
-            />
-            <div className="flex justify-end">
-              <button type="button" onClick={handleImportPayload} className="ad-btn text-xs">
-                Parse &amp; Load Portfolio
-              </button>
-            </div>
-          </div>
+          <ImportPortfolioTab
+            importText={importText}
+            onChangeText={setImportText}
+            onImportFile={handleImportFile}
+            onImportPayload={handleImportPayload}
+          />
         )}
 
         {holdings.length > 0 && inputTab !== 'cas' && (
           <div className="mt-4 pt-4 border-t border-[var(--ad-rule)] flex flex-wrap items-end gap-3">
             <label className="flex flex-col gap-1 flex-1 min-w-[200px] max-w-xs">
-              <span className="ad-eyebrow text-[10px]">Optional Session Lock PIN (4–6 digits)</span>
+              <span className="artha-eyebrow text-[10px]">Optional Session Lock PIN (4–6 digits)</span>
               <input
                 type="password"
                 maxLength={6}
                 value={sessionPin}
                 onChange={(e) => updateSessionPin(e.target.value)}
                 placeholder="Protect manual/sample session"
-                className="ad-input text-xs"
+                className="artha-input text-xs"
               />
             </label>
-            <button type="button" onClick={handleApplySessionPin} className="ad-btn-outline text-xs">
+            <button type="button" onClick={handleApplySessionPin} className="artha-btn-outline text-xs">
               <Reicon icon={Lock} size={14} />
               Apply Session PIN
             </button>
@@ -932,14 +868,14 @@ export function PortfolioXRayWorkspace() {
 
       {/* Main Analytics Section */}
       {holdings.length === 0 ? (
-        <div className="ad-sheet text-center py-14">
-          <p className="ad-eyebrow mb-2">NO ACTIVE PORTFOLIO LOADED</p>
+        <div className="artha-sheet text-center py-14">
+          <p className="artha-eyebrow mb-2">NO ACTIVE PORTFOLIO LOADED</p>
           <p className="text-sm text-[var(--ad-graphite)] max-w-md mx-auto mb-5">
             Upload your CAMS/KFintech CAS PDF locally, build a portfolio manually, or load the
             sample 3-fund portfolio above to inspect stock overlap, market-cap distribution, and
             live NAV correlations.
           </p>
-          <button type="button" onClick={handleLoadSample} className="ad-btn">
+          <button type="button" onClick={handleLoadSample} className="artha-btn">
             Load Sample 3-Fund Portfolio
           </button>
         </div>
@@ -947,48 +883,54 @@ export function PortfolioXRayWorkspace() {
         <>
           {/* Summary KPI Grid */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-            <div className="ad-sheet">
-              <p className="ad-eyebrow">TOTAL MARKET VALUE</p>
-              <p className="ad-num text-2xl font-semibold text-[var(--ad-blue)] mt-1">
+            <div className="artha-sheet">
+              <p className="artha-eyebrow">TOTAL MARKET VALUE</p>
+              <p className="artha-num text-2xl font-semibold text-[var(--ad-blue)] mt-1">
                 {formatInr(totalValue)}
               </p>
-              <p className="ad-mono text-[11px] text-[var(--ad-muted)] mt-1">
+              <p className="artha-mono text-[11px] text-[var(--ad-muted)] mt-1">
                 {holdings.length} scheme(s) · {investorName ?? 'Session Portfolio'}
               </p>
             </div>
-            <div className="ad-sheet">
-              <p className="ad-eyebrow">COST / UNREALIZED GAIN</p>
-              <p className="ad-num text-2xl font-semibold mt-1">
+            <div className="artha-sheet">
+              <p className="artha-eyebrow">COST / UNREALIZED GAIN</p>
+              <p className="artha-num text-2xl font-semibold mt-1">
                 {totalCost > 0 ? formatInrCompact(unrealizedGain) : '—'}
               </p>
-              <p className="ad-mono text-[11px] text-[var(--ad-muted)] mt-1">
+              <p className="artha-mono text-[11px] text-[var(--ad-muted)] mt-1">
                 Cost Basis: {totalCost > 0 ? formatInr(totalCost) : 'Not in CAS'}
               </p>
             </div>
-            <div className="ad-sheet">
-              <p className="ad-eyebrow">DISCLOSURE COVERAGE</p>
-              <p className="ad-num text-2xl font-semibold mt-1">
+            <div className="artha-sheet">
+              <p className="artha-eyebrow">DISCLOSURE COVERAGE</p>
+              <p className="artha-num text-2xl font-semibold mt-1">
                 {breakdown.mappedCount} / {holdings.length}
               </p>
-              <p className="ad-mono text-[11px] text-[var(--ad-muted)] mt-1">
+              <p className="artha-mono text-[11px] text-[var(--ad-muted)] mt-1">
                 {totalValue > 0
                   ? `${((breakdown.mappedValue / totalValue) * 100).toFixed(0)}% of value mapped`
                   : '—'}
               </p>
             </div>
-            <div className="ad-sheet">
-              <p className="ad-eyebrow">MAX PAIRWISE OVERLAP</p>
-              <p className="ad-num text-2xl font-semibold mt-1">
+            <div className="artha-sheet">
+              <p className="artha-eyebrow flex items-center gap-1">
+                <span>MAX PAIRWISE OVERLAP</span>
+                <MetricTooltip
+                  term="Pairwise Overlap"
+                  description="Sum of minimum portfolio weights across shared equity holdings between two mutual funds (0% = distinct, >40% = high redundancy)."
+                />
+              </p>
+              <p className="artha-num text-2xl font-semibold mt-1">
                 {breakdown.overlapPairs[0] ? formatPct(breakdown.overlapPairs[0].overlapPct, 1) : '—'}
               </p>
-              <p className="ad-mono text-[11px] text-[var(--ad-muted)] mt-1">
+              <p className="artha-mono text-[11px] text-[var(--ad-muted)] mt-1">
                 {statementPeriod ?? 'Active tab AES-GCM vault'}
               </p>
             </div>
           </div>
 
           {/* Analytics Navigation Tabs */}
-          <div className="flex flex-wrap items-center justify-between gap-3 mb-5 ad-no-print">
+          <div className="flex flex-wrap items-center justify-between gap-3 mb-5 artha-no-print">
             <div className="flex flex-wrap gap-2" role="tablist">
               {(
                 [
@@ -1005,7 +947,7 @@ export function PortfolioXRayWorkspace() {
                   role="tab"
                   aria-selected={activeTab === tab.id}
                   onClick={() => setActiveTab(tab.id)}
-                  className={`ad-chip text-xs ${activeTab === tab.id ? 'active' : ''}`}
+                  className={`artha-chip text-xs ${activeTab === tab.id ? 'active' : ''}`}
                 >
                   {tab.label}
                 </button>
@@ -1016,7 +958,7 @@ export function PortfolioXRayWorkspace() {
               <button
                 type="button"
                 onClick={() => exportPortfolioHoldingsCsv(holdings)}
-                className="ad-btn-outline text-xs"
+                className="artha-btn-outline text-xs"
               >
                 Export Holdings CSV
               </button>
@@ -1025,16 +967,16 @@ export function PortfolioXRayWorkspace() {
 
           {/* TAB 1: Holdings & Plan Hygiene */}
           {activeTab === 'holdings' && (
-            <div className="ad-sheet overflow-x-auto">
+            <div className="artha-sheet overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b border-[var(--ad-rule)]">
-                    <th className="text-left py-2.5 pr-4 ad-eyebrow">Scheme</th>
-                    <th className="text-left py-2.5 pr-4 ad-eyebrow">Plan</th>
-                    <th className="text-right py-2.5 pr-4 ad-eyebrow">Cost (₹)</th>
-                    <th className="text-right py-2.5 pr-4 ad-eyebrow">Value (₹)</th>
-                    <th className="text-right py-2.5 pr-4 ad-eyebrow">Weight</th>
-                    <th className="text-right py-2.5 ad-eyebrow ad-no-print">Actions</th>
+                    <th className="text-left py-2.5 pr-4 artha-eyebrow">Scheme</th>
+                    <th className="text-left py-2.5 pr-4 artha-eyebrow">Plan</th>
+                    <th className="text-right py-2.5 pr-4 artha-eyebrow">Cost (₹)</th>
+                    <th className="text-right py-2.5 pr-4 artha-eyebrow">Value (₹)</th>
+                    <th className="text-right py-2.5 pr-4 artha-eyebrow">Weight</th>
+                    <th className="text-right py-2.5 artha-eyebrow artha-no-print">Actions</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -1045,13 +987,13 @@ export function PortfolioXRayWorkspace() {
                       <tr key={h.id} className="border-b border-[var(--ad-rule)]/60">
                         <td className="py-3 pr-4">
                           <p className="font-medium text-[var(--ad-ink)]">{h.schemeName}</p>
-                          <p className="ad-mono text-[11px] text-[var(--ad-muted)]">
+                          <p className="artha-mono text-[11px] text-[var(--ad-muted)]">
                             {h.schemeCode ? `#${h.schemeCode}` : 'No AMFI code'} · Folio {h.folioNumber}
                             {h.xirrPct !== null ? ` · XIRR ${h.xirrPct}%` : ''}
                           </p>
                           {!hasDisclosure && (
-                            <div className="mt-1.5 flex items-center gap-2 ad-no-print">
-                              <span className="ad-mono text-[10px] text-[var(--ad-warning)]">
+                            <div className="mt-1.5 flex items-center gap-2 artha-no-print">
+                              <span className="artha-mono text-[10px] text-[var(--ad-warning)]">
                                 No cached SEBI disclosure
                               </span>
                               <button
@@ -1068,8 +1010,8 @@ export function PortfolioXRayWorkspace() {
                             </div>
                           )}
                           {manualUploadHoldingId === h.id && (
-                            <div className="mt-2 ad-no-print">
-                              <label className="ad-btn-outline text-[11px] px-3 min-h-[36px] inline-flex items-center gap-2 cursor-pointer">
+                            <div className="mt-2 artha-no-print">
+                              <label className="artha-btn-outline text-[11px] px-3 min-h-[36px] inline-flex items-center gap-2 cursor-pointer">
                                 <input
                                   type="file"
                                   accept=".xlsx,.xls,.csv"
@@ -1083,7 +1025,7 @@ export function PortfolioXRayWorkspace() {
                         </td>
                         <td className="py-3 pr-4">
                           <span
-                            className={`ad-pill text-[10px] ${
+                            className={`artha-pill text-[10px] ${
                               h.planType === 'Regular'
                                 ? 'bg-[var(--ad-critical-soft)] text-[var(--ad-critical)] border-[var(--ad-critical)]/25'
                                 : ''
@@ -1092,14 +1034,14 @@ export function PortfolioXRayWorkspace() {
                             {h.planType}
                           </span>
                         </td>
-                        <td className="py-3 pr-4 text-right ad-num">
+                        <td className="py-3 pr-4 text-right artha-num">
                           {h.costValue > 0 ? formatInr(h.costValue) : '—'}
                         </td>
-                        <td className="py-3 pr-4 text-right ad-num font-medium">
+                        <td className="py-3 pr-4 text-right artha-num font-medium">
                           {formatInr(h.marketValue)}
                         </td>
-                        <td className="py-3 pr-4 text-right ad-num">{weight.toFixed(1)}%</td>
-                        <td className="py-3 text-right ad-no-print">
+                        <td className="py-3 pr-4 text-right artha-num">{weight.toFixed(1)}%</td>
+                        <td className="py-3 text-right artha-no-print">
                           <div className="inline-flex items-center gap-1">
                             {h.schemeCode && (
                               <Link
@@ -1109,7 +1051,7 @@ export function PortfolioXRayWorkspace() {
                                   planType: h.planType,
                                   optionType: 'Growth',
                                 })}
-                                className="ad-btn-outline text-[11px] px-2.5"
+                                className="artha-btn-outline text-[11px] px-2.5"
                               >
                                 Quant
                               </Link>
@@ -1117,7 +1059,7 @@ export function PortfolioXRayWorkspace() {
                             <button
                               type="button"
                               onClick={() => handleRemoveHolding(h.id)}
-                              className="ad-circ text-[var(--ad-muted)] hover:text-[var(--ad-critical)]"
+                              className="artha-circ text-[var(--ad-muted)] hover:text-[var(--ad-critical)]"
                               aria-label={`Remove ${h.schemeName}`}
                             >
                               <Reicon icon={Trash} size={15} />
@@ -1136,7 +1078,7 @@ export function PortfolioXRayWorkspace() {
           {activeTab === 'overlap' && (
             <div className="space-y-6">
               {breakdown.overlapPairs.length === 0 ? (
-                <div className="ad-sheet text-sm text-[var(--ad-graphite)]">
+                <div className="artha-sheet text-sm text-[var(--ad-graphite)]">
                   Map at least 2 equity schemes with SEBI monthly disclosures (or upload AMC `.xlsx`
                   files in the Holdings tab) to compute stock-level overlap. You can also use{' '}
                   <button
@@ -1150,10 +1092,10 @@ export function PortfolioXRayWorkspace() {
                 </div>
               ) : (
                 <>
-                  <div className="ad-sheet overflow-x-auto">
+                  <div className="artha-sheet overflow-x-auto">
                     <div className="flex items-center justify-between mb-4 flex-wrap gap-2">
                       <div>
-                        <p className="ad-eyebrow">PAIRWISE EQUITY INTERSECTION</p>
+                        <p className="artha-eyebrow">PAIRWISE EQUITY INTERSECTION</p>
                         <h2 className="font-medium text-base">Scheme Stock Overlap Pairs</h2>
                       </div>
                       <CsvExportButton
@@ -1171,11 +1113,11 @@ export function PortfolioXRayWorkspace() {
                     <table className="w-full text-sm">
                       <thead>
                         <tr className="border-b border-[var(--ad-rule)]">
-                          <th className="text-left py-2 pr-4 ad-eyebrow">Scheme A</th>
-                          <th className="text-left py-2 pr-4 ad-eyebrow">Scheme B</th>
-                          <th className="text-right py-2 pr-4 ad-eyebrow">Common Stocks</th>
-                          <th className="text-right py-2 pr-4 ad-eyebrow">Overlap %</th>
-                          <th className="text-right py-2 ad-eyebrow ad-no-print">Inspect</th>
+                          <th className="text-left py-2 pr-4 artha-eyebrow">Scheme A</th>
+                          <th className="text-left py-2 pr-4 artha-eyebrow">Scheme B</th>
+                          <th className="text-right py-2 pr-4 artha-eyebrow">Common Stocks</th>
+                          <th className="text-right py-2 pr-4 artha-eyebrow">Overlap %</th>
+                          <th className="text-right py-2 artha-eyebrow artha-no-print">Inspect</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -1183,19 +1125,19 @@ export function PortfolioXRayWorkspace() {
                           <tr key={`${pair.schemeCodeA}-${pair.schemeCodeB}`} className="border-b border-[var(--ad-rule)]/60">
                             <td className="py-2.5 pr-4 text-xs">{pair.schemeNameA}</td>
                             <td className="py-2.5 pr-4 text-xs">{pair.schemeNameB}</td>
-                            <td className="py-2.5 pr-4 text-right ad-num">{pair.commonStockCount}</td>
+                            <td className="py-2.5 pr-4 text-right artha-num">{pair.commonStockCount}</td>
                             <td
-                              className={`py-2.5 pr-4 text-right ad-num font-semibold ${
+                              className={`py-2.5 pr-4 text-right artha-num font-semibold ${
                                 pair.overlapPct >= 35 ? 'text-[var(--ad-warning)]' : 'text-[var(--ad-blue)]'
                               }`}
                             >
                               {formatPct(pair.overlapPct, 1)}
                             </td>
-                            <td className="py-2.5 text-right ad-no-print">
+                            <td className="py-2.5 text-right artha-no-print">
                               <button
                                 type="button"
                                 onClick={() => setSelectedOverlapPairIdx(idx)}
-                                className={`ad-chip text-xs ${selectedOverlapPairIdx === idx ? 'active' : ''}`}
+                                className={`artha-chip text-xs ${selectedOverlapPairIdx === idx ? 'active' : ''}`}
                               >
                                 Stocks
                               </button>
@@ -1207,8 +1149,8 @@ export function PortfolioXRayWorkspace() {
                   </div>
 
                   {selectedPair && (
-                    <div className="ad-sheet overflow-x-auto">
-                      <p className="ad-eyebrow mb-1">COMMON UNDERLYING STOCKS</p>
+                    <div className="artha-sheet overflow-x-auto">
+                      <p className="artha-eyebrow mb-1">COMMON UNDERLYING STOCKS</p>
                       <h3 className="font-medium text-sm mb-3">
                         {selectedPair.schemeNameA} × {selectedPair.schemeNameB} (
                         {selectedPair.overlapPct.toFixed(1)}% overlap · Disclosures{' '}
@@ -1218,11 +1160,11 @@ export function PortfolioXRayWorkspace() {
                       <table className="w-full text-xs">
                         <thead>
                           <tr className="border-b border-[var(--ad-rule)]">
-                            <th className="text-left py-2 pr-3 ad-eyebrow">Stock / ISIN</th>
-                            <th className="text-left py-2 pr-3 ad-eyebrow">Sector</th>
-                            <th className="text-right py-2 pr-3 ad-eyebrow">Fund A %</th>
-                            <th className="text-right py-2 pr-3 ad-eyebrow">Fund B %</th>
-                            <th className="text-right py-2 ad-eyebrow">Min Overlap %</th>
+                            <th className="text-left py-2 pr-3 artha-eyebrow">Stock / ISIN</th>
+                            <th className="text-left py-2 pr-3 artha-eyebrow">Sector</th>
+                            <th className="text-right py-2 pr-3 artha-eyebrow">Fund A %</th>
+                            <th className="text-right py-2 pr-3 artha-eyebrow">Fund B %</th>
+                            <th className="text-right py-2 artha-eyebrow">Min Overlap %</th>
                           </tr>
                         </thead>
                         <tbody>
@@ -1230,14 +1172,14 @@ export function PortfolioXRayWorkspace() {
                             <tr key={st.isin} className="border-b border-[var(--ad-rule)]/50">
                               <td className="py-2 pr-3">
                                 <span className="font-medium">{st.instrumentName}</span>{' '}
-                                <span className="ad-mono text-[10px] text-[var(--ad-muted)]">
+                                <span className="artha-mono text-[10px] text-[var(--ad-muted)]">
                                   {st.isin}
                                 </span>
                               </td>
                               <td className="py-2 pr-3 text-[var(--ad-graphite)]">{st.sector}</td>
-                              <td className="py-2 pr-3 text-right ad-num">{st.weightA.toFixed(2)}%</td>
-                              <td className="py-2 pr-3 text-right ad-num">{st.weightB.toFixed(2)}%</td>
-                              <td className="py-2 text-right ad-num font-semibold text-[var(--ad-blue)]">
+                              <td className="py-2 pr-3 text-right artha-num">{st.weightA.toFixed(2)}%</td>
+                              <td className="py-2 pr-3 text-right artha-num">{st.weightB.toFixed(2)}%</td>
+                              <td className="py-2 text-right artha-num font-semibold text-[var(--ad-blue)]">
                                 {st.overlapWeight.toFixed(2)}%
                               </td>
                             </tr>
@@ -1295,10 +1237,10 @@ export function PortfolioXRayWorkspace() {
 
           {/* TAB 4: Live 100% AMFI NAV Return Correlation Matrix */}
           {activeTab === 'correlation' && (
-            <div className="ad-sheet">
+            <div className="artha-sheet">
               <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
                 <div>
-                  <p className="ad-eyebrow">100% LIVE AMFI COVERAGE</p>
+                  <p className="artha-eyebrow">100% LIVE AMFI COVERAGE</p>
                   <h2 className="font-medium text-base">
                     Daily Log-Return Correlation Matrix
                   </h2>
@@ -1311,7 +1253,7 @@ export function PortfolioXRayWorkspace() {
                   type="button"
                   onClick={runLiveCorrelationMatrix}
                   disabled={corrLoading}
-                  className="ad-btn text-xs"
+                  className="artha-btn text-xs"
                 >
                   <Reicon icon={Refresh} size={15} />
                   {corrLoading ? 'Fetching Live NAVs…' : 'Compute Live Correlation'}
@@ -1324,15 +1266,15 @@ export function PortfolioXRayWorkspace() {
 
               {correlation ? (
                 <div className="overflow-x-auto">
-                  <p className="ad-mono text-[11px] text-[var(--ad-muted)] mb-3">
+                  <p className="artha-mono text-[11px] text-[var(--ad-muted)] mb-3">
                     OVERLAPPING TRADING DAYS (MIN PAIR): {correlation.overlappingDays}
                   </p>
                   <table className="w-full text-xs">
                     <thead>
                       <tr className="border-b border-[var(--ad-rule)]">
-                        <th className="text-left py-2 pr-3 ad-eyebrow">Fund</th>
+                        <th className="text-left py-2 pr-3 artha-eyebrow">Fund</th>
                         {correlation.schemeNames.map((n, i) => (
-                          <th key={i} className="text-right py-2 px-2 ad-eyebrow max-w-[140px] truncate">
+                          <th key={i} className="text-right py-2 px-2 artha-eyebrow max-w-[140px] truncate">
                             F{i + 1}: {n.slice(0, 16)}
                           </th>
                         ))}
@@ -1347,7 +1289,7 @@ export function PortfolioXRayWorkspace() {
                           {row.map((val, j) => (
                             <td
                               key={j}
-                              className={`py-2 px-2 text-right ad-mono ${
+                              className={`py-2 px-2 text-right artha-mono ${
                                 i === j
                                   ? 'text-[var(--ad-muted)]'
                                   : val > 0.88
@@ -1393,16 +1335,16 @@ export function PortfolioXRayWorkspace() {
                       : InfoCircle;
 
                 return (
-                  <div key={f.id} className="ad-sheet flex items-start gap-4">
+                  <div key={f.id} className="artha-sheet flex items-start gap-4">
                     <div className={`p-2 rounded-lg border shrink-0 ${badgeClass}`}>
                       <Reicon icon={Icon} size={18} />
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="flex flex-wrap items-center gap-2 mb-1">
-                        <span className={`ad-pill text-[10px] ${badgeClass}`}>{f.severity}</span>
-                        <span className="ad-mono text-[11px] text-[var(--ad-muted)]">{f.code}</span>
+                        <span className={`artha-pill text-[10px] ${badgeClass}`}>{f.severity}</span>
+                        <span className="artha-mono text-[11px] text-[var(--ad-muted)]">{f.code}</span>
                         {f.metricLabel && (
-                          <span className="ad-mono text-xs font-medium text-[var(--ad-blue)] ml-auto">
+                          <span className="artha-mono text-xs font-medium text-[var(--ad-blue)] ml-auto">
                             {f.metricLabel}
                           </span>
                         )}
@@ -1420,9 +1362,9 @@ export function PortfolioXRayWorkspace() {
           )}
 
           {/* Full Architectural Print Dossier (prints all analytics tabs regardless of active tab) */}
-          <section className="ad-print-only mt-8 pt-6 border-t border-[var(--ad-rule)] space-y-6">
+          <section className="artha-print-only artha-print-break mt-8 pt-6 border-t border-[var(--ad-rule)] space-y-6">
             <div>
-              <p className="ad-eyebrow">Full Architectural Dossier · All Analytics</p>
+              <p className="artha-eyebrow">Full Architectural Dossier · All Analytics</p>
               <h2 className="text-lg font-medium mt-1">Portfolio X-Ray Complete Report</h2>
               <p className="text-xs text-[var(--ad-graphite)] mt-0.5">
                 {holdings.length} schemes · Total Valuation {formatInr(totalValue)} · Net Return {totalCost > 0 ? `${(((totalValue - totalCost) / totalCost) * 100).toFixed(2)}%` : '—'}

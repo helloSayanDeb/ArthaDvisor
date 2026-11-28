@@ -6,6 +6,7 @@ import {
   encryptVaultData,
   formatVaultCountdown,
   getVaultRemainingMs,
+  hasActiveEphemeralKey,
   purgeVault,
   readVaultEnvelopeMeta,
   startIdleTimer,
@@ -28,7 +29,7 @@ describe('ephemeralVault (AES-GCM + 6h idle auto-purge)', () => {
     vi.useRealTimers();
   });
 
-  it('encrypts and decrypts portfolio payload with ephemeral JWK when PIN is omitted', async () => {
+  it('encrypts and decrypts portfolio payload in memory-key mode without storing JWK in sessionStorage', async () => {
     const payload = {
       holdings: [{ id: '1', schemeName: 'Parag Parikh Flexi Cap Fund', marketValue: 125000 }],
     };
@@ -40,6 +41,9 @@ describe('ephemeralVault (AES-GCM + 6h idle auto-purge)', () => {
 
     const rawStored = sessionStorage.getItem('ad_portfolio_vault') ?? '';
     expect(rawStored).not.toContain('Parag Parikh');
+    expect(rawStored).not.toContain('ephemeralJwk');
+    const parsedEnv = JSON.parse(rawStored);
+    expect(parsedEnv.ephemeralJwk).toBeUndefined();
 
     const restored = await decryptVaultData<typeof payload>();
     expect(restored).toEqual(payload);
@@ -92,6 +96,20 @@ describe('ephemeralVault (AES-GCM + 6h idle auto-purge)', () => {
 
     purgeVault();
     expect(readVaultEnvelopeMeta()).toBeNull();
+    expect(hasActiveEphemeralKey()).toBe(false);
     stop();
+  });
+
+  it('destroys in-memory ephemeral key on purge so captured ciphertext cannot be decrypted', async () => {
+    await encryptVaultData({ secret: 'Aarav Mehta' });
+    expect(hasActiveEphemeralKey()).toBe(true);
+    const capturedEnvelope = sessionStorage.getItem('ad_portfolio_vault')!;
+
+    purgeVault();
+    expect(hasActiveEphemeralKey()).toBe(false);
+
+    // Even if an attacker replays the captured sessionStorage ciphertext, key is gone
+    sessionStorage.setItem('ad_portfolio_vault', capturedEnvelope);
+    expect(await decryptVaultData()).toBeNull();
   });
 });

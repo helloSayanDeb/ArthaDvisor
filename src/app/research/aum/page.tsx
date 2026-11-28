@@ -1,11 +1,14 @@
 'use client';
 
-import { Suspense, useEffect, useMemo, useState } from 'react';
+import { Suspense, useDeferredValue, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { BlueprintChartFrame } from '@/components/BlueprintChartFrame';
 import { BlueprintSelect } from '@/components/BlueprintSelect';
+import { SortableTh } from '@/components/SortableTh';
 import { SuspenseLoader } from '@/components/SuspenseLoader';
 import { CsvExportButton, PrintDossierButton } from '@/features/reports';
+import { useSortableTable } from '@/hooks/useSortableTable';
+import { useTableKeyboardNav } from '@/hooks/useTableKeyboardNav';
 import { AMC_AND_SIF_DIRECTORY } from '@/lib/mf/amcDirectory';
 
 interface AmcAumRow {
@@ -39,6 +42,8 @@ function AumInner() {
   const [periodId, setPeriodId] = useState<number>(1);
   const [periodLabel, setPeriodLabel] = useState('');
   const [rows, setRows] = useState<AmcAumRow[]>([]);
+  const [amcQuery, setAmcQuery] = useState('');
+  const deferredAmcQuery = useDeferredValue(amcQuery);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -113,6 +118,27 @@ function AumInner() {
     [rows],
   );
 
+  const filteredAmcRows = useMemo(() => {
+    const q = deferredAmcQuery.trim().toLowerCase();
+    if (!q) return rows;
+    return rows.filter((r) => r.amcName.toLowerCase().includes(q));
+  }, [rows, deferredAmcQuery]);
+
+  const aumSortCols = useMemo(
+    () => [
+      { key: 'amcName', getValue: (r: AmcAumRow) => r.amcName },
+      { key: 'aaumExclFofCrores', getValue: (r: AmcAumRow) => r.aaumExclFofCrores },
+      { key: 'aaumFofCrores', getValue: (r: AmcAumRow) => r.aaumFofCrores },
+      { key: 'totalAaumCrores', getValue: (r: AmcAumRow) => r.totalAaumCrores },
+    ],
+    [],
+  );
+
+  const { sortedRows: sortedAmcRows, sort: aumSort, toggleSort: toggleAumSort } =
+    useSortableTable(filteredAmcRows, aumSortCols, { key: 'totalAaumCrores', dir: 'desc' });
+
+  const aumKbNav = useTableKeyboardNav(sortedAmcRows.length);
+
   const mfEntriesWithId = useMemo(
     () => AMC_AND_SIF_DIRECTORY.filter((a) => a.segment === 'MF' && a.mfId),
     [],
@@ -122,8 +148,8 @@ function AumInner() {
     <div className="p-5 sm:p-8 max-w-6xl mx-auto">
       <div className="flex flex-wrap items-end justify-between gap-4 mb-6">
         <div>
-          <p className="ad-eyebrow mb-1.5">(05.2) // AMFI QUARTERLY AAUM</p>
-          <h1 className="ad-display text-2xl sm:text-3xl">Mutual Fund AUM Explorer</h1>
+          <p className="artha-eyebrow mb-1.5">(05.2) // AMFI QUARTERLY AAUM</p>
+          <h1 className="artha-display text-2xl sm:text-3xl">Mutual Fund AUM Explorer</h1>
           <p className="text-sm text-[var(--ad-graphite)] mt-1">
             Official AMFI Average Assets Under Management (AAUM) in ₹ Crores {periodLabel ? `· ${periodLabel}` : ''}
           </p>
@@ -137,7 +163,7 @@ function AumInner() {
           role="tab"
           aria-selected={view === 'amc'}
           onClick={() => setView('amc')}
-          className={`ad-chip text-xs ${view === 'amc' ? 'active' : ''}`}
+          className={`artha-chip text-xs ${view === 'amc' ? 'active' : ''}`}
         >
           Mutual Fund AUM By AMC
         </button>
@@ -146,15 +172,15 @@ function AumInner() {
           role="tab"
           aria-selected={view === 'fund'}
           onClick={() => setView('fund')}
-          className={`ad-chip text-xs ${view === 'fund' ? 'active' : ''}`}
+          className={`artha-chip text-xs ${view === 'fund' ? 'active' : ''}`}
         >
           Mutual Fund AUM By Fund / Scheme
         </button>
       </div>
 
-      <div className="ad-sheet flex flex-wrap items-end gap-4 mb-6">
+      <div className="artha-sheet flex flex-wrap items-end gap-4 mb-6">
         <div className="flex flex-col gap-1.5 w-60">
-          <span className="ad-eyebrow">Financial Year</span>
+          <span className="artha-eyebrow">Financial Year</span>
           <BlueprintSelect
             ariaLabel="Financial Year"
             value={String(fyId)}
@@ -176,7 +202,7 @@ function AumInner() {
 
         {periods.length > 0 && (
           <div className="flex flex-col gap-1.5 w-60">
-            <span className="ad-eyebrow">Quarter</span>
+            <span className="artha-eyebrow">Quarter</span>
             <BlueprintSelect
               ariaLabel="Quarter"
               value={String(periodId)}
@@ -195,7 +221,7 @@ function AumInner() {
 
         {view === 'fund' && (
           <div className="flex flex-col gap-1.5 flex-1 min-w-[260px]">
-            <span className="ad-eyebrow">AMC House</span>
+            <span className="artha-eyebrow">AMC House</span>
             <BlueprintSelect
               ariaLabel="AMC House"
               value={selectedMfId}
@@ -232,45 +258,57 @@ function AumInner() {
                 series={[{ key: 'aumCrores', name: 'Total AAUM (₹ Cr)', color: 'var(--ad-blue)' }]}
               />
 
-              <div className="ad-sheet ad-table-scroll overflow-x-auto">
-                <div className="flex items-center justify-between mb-3">
-                  <p className="ad-eyebrow">ALL AMCs QUARTERLY AAUM ({rows.length} HOUSES)</p>
-                  <CsvExportButton
-                    filename="arthadvisor-amc-aum-full.csv"
-                    rows={rows.map((r) => ({ ...r }))}
-                  />
+              <div className="artha-sheet artha-table-scroll overflow-x-auto">
+                <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
+                  <p className="artha-eyebrow" role="status" aria-live="polite">
+                    ALL AMCs QUARTERLY AAUM ({sortedAmcRows.length} HOUSES)
+                  </p>
+                  <div className="flex flex-wrap items-center gap-2 artha-no-print">
+                    <input
+                      type="text"
+                      value={amcQuery}
+                      onChange={(e) => setAmcQuery(e.target.value)}
+                      placeholder="Filter AMC name…"
+                      aria-label="Filter AMC name"
+                      className="artha-input text-xs w-48"
+                    />
+                    <CsvExportButton
+                      filename="arthadvisor-amc-aum-full.csv"
+                      rows={sortedAmcRows.map((r) => ({ ...r }))}
+                    />
+                  </div>
                 </div>
                 <table className="w-full text-xs">
                   <thead>
                     <tr className="border-b border-[var(--ad-rule)]">
-                      <th className="text-left py-2 pr-3 ad-eyebrow">#</th>
-                      <th className="text-left py-2 pr-3 ad-eyebrow">Mutual Fund AMC</th>
-                      <th className="text-right py-2 pr-3 ad-eyebrow">AAUM Excl FoF (₹ Cr)</th>
-                      <th className="text-right py-2 pr-3 ad-eyebrow">Domestic FoF (₹ Cr)</th>
-                      <th className="text-right py-2 pr-3 ad-eyebrow">Total AAUM (₹ Cr)</th>
-                      <th className="text-right py-2 ad-eyebrow">Market Share</th>
+                      <th className="text-left py-2 pr-3 artha-eyebrow">#</th>
+                      <SortableTh label="Mutual Fund AMC" columnKey="amcName" sort={aumSort} onSort={toggleAumSort} className="pr-3" />
+                      <SortableTh label="AAUM Excl FoF (₹ Cr)" columnKey="aaumExclFofCrores" sort={aumSort} onSort={toggleAumSort} align="right" className="pr-3" />
+                      <SortableTh label="Domestic FoF (₹ Cr)" columnKey="aaumFofCrores" sort={aumSort} onSort={toggleAumSort} align="right" className="pr-3" />
+                      <SortableTh label="Total AAUM (₹ Cr)" columnKey="totalAaumCrores" sort={aumSort} onSort={toggleAumSort} align="right" className="pr-3" />
+                      <th className="text-right py-2 artha-eyebrow">Market Share</th>
                     </tr>
                   </thead>
-                  <tbody>
-                    {rows.map((r, i) => {
+                  <tbody {...aumKbNav.tbodyProps}>
+                    {sortedAmcRows.map((r, i) => {
                       const share =
                         totalIndustryCrores > 0
                           ? (r.totalAaumCrores / totalIndustryCrores) * 100
                           : 0;
                       return (
-                        <tr key={r.amcName} className="border-b border-[var(--ad-rule)]/50">
-                          <td className="py-2 pr-3 ad-mono text-[var(--ad-muted)]">{i + 1}</td>
+                        <tr key={r.amcName} {...aumKbNav.getRowProps(i)}>
+                          <td className="py-2 pr-3 artha-mono text-[var(--ad-muted)]">{i + 1}</td>
                           <td className="py-2 pr-3 font-medium">{r.amcName}</td>
-                          <td className="py-2 pr-3 text-right ad-num">
+                          <td className="py-2 pr-3 text-right artha-num">
                             {r.aaumExclFofCrores.toLocaleString('en-IN', { maximumFractionDigits: 1 })}
                           </td>
-                          <td className="py-2 pr-3 text-right ad-num">
+                          <td className="py-2 pr-3 text-right artha-num">
                             {r.aaumFofCrores.toLocaleString('en-IN', { maximumFractionDigits: 1 })}
                           </td>
-                          <td className="py-2 pr-3 text-right ad-num font-semibold text-[var(--ad-blue)]">
+                          <td className="py-2 pr-3 text-right artha-num font-semibold text-[var(--ad-blue)]">
                             {r.totalAaumCrores.toLocaleString('en-IN', { maximumFractionDigits: 1 })}
                           </td>
-                          <td className="py-2 text-right ad-num text-[var(--ad-graphite)]">
+                          <td className="py-2 text-right artha-num text-[var(--ad-graphite)]">
                             {share.toFixed(2)}%
                           </td>
                         </tr>
@@ -285,7 +323,7 @@ function AumInner() {
       )}
 
       {view === 'fund' && (
-        <div className="ad-sheet ad-table-scroll overflow-x-auto">
+        <div className="artha-sheet artha-table-scroll overflow-x-auto">
           {loadingScheme ? (
             <SuspenseLoader label="Fetching AMFI Scheme-wise AAUM…" />
           ) : schemeGroups.length > 0 ? (
@@ -310,8 +348,8 @@ function AumInner() {
                     <tr key={`${code}-${idx}`} className="border-b border-[var(--ad-rule)]/60 hover:bg-[var(--ad-tile)]">
                       <td className="py-2 pr-4 text-[var(--ad-muted)]">{cat}</td>
                       <td className="py-2 pr-4 font-medium text-[var(--ad-ink)]">{name}</td>
-                      <td className="py-2 pr-4 ad-mono text-[var(--ad-graphite)]">{code}</td>
-                      <td className="py-2 text-right ad-num">
+                      <td className="py-2 pr-4 artha-mono text-[var(--ad-graphite)]">{code}</td>
+                      <td className="py-2 text-right artha-num">
                         {Number.isFinite(numAum) ? `₹${numAum.toLocaleString('en-IN', { maximumFractionDigits: 2 })}` : String(rawAum ?? '—')}
                       </td>
                     </tr>

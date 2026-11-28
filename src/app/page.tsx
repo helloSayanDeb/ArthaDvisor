@@ -8,6 +8,7 @@ import {
 } from 'reicon-react';
 import { BlueprintFooter } from '@/components/BlueprintFooter';
 import { BlueprintHeroActions, BlueprintHeroCanvas } from '@/components/BlueprintHeroCanvas';
+import { ThemeToggleButton } from '@/components/ThemeToggle';
 import { BrandMark } from '@/components/icons/BrandMark';
 import { Reicon, type IconComponent } from '@/components/icons/Reicon';
 
@@ -55,9 +56,13 @@ const PILLARS: Array<{
 
 export default function HomePage() {
   return (
-    <div className="min-h-screen ad-dots flex flex-col">
+    <div className="min-h-screen artha-dots flex flex-col">
+      <a href="#main-content" className="artha-skip-link artha-no-print">
+        Skip to main content
+      </a>
+
       {/* Header */}
-      <header className="ad-no-print sticky top-0 z-20 border-b border-[var(--ad-rule)] bg-[var(--ad-paper)]/90 backdrop-blur-xs px-5 sm:px-8 py-3.5 flex items-center gap-3 flex-wrap">
+      <header className="artha-no-print sticky top-0 z-20 border-b border-[var(--ad-rule)] bg-[var(--ad-paper)]/90 backdrop-blur-xs px-5 sm:px-8 py-3.5 flex items-center gap-3 flex-wrap">
         <Link href="/" className="flex items-center gap-2.5 min-h-[44px]">
           <BrandMark size={28} />
           <span className="font-medium text-lg tracking-tight text-[var(--ad-ink)]">
@@ -65,34 +70,40 @@ export default function HomePage() {
           </span>
         </Link>
         <nav className="hidden md:flex items-center gap-2 ml-4" aria-label="Quick navigation">
-          <Link href="/tools" className="ad-chip active text-xs">
+          <Link href="/" className="artha-chip active text-xs" aria-current="page">
+            Overview
+          </Link>
+          <Link href="/tools" className="artha-chip text-xs">
             All 72 Tools
           </Link>
-          <Link href="/calculators" className="ad-chip text-xs">
+          <Link href="/calculators" className="artha-chip text-xs">
             Calculators
           </Link>
-          <Link href="/quant-lab" className="ad-chip text-xs">
+          <Link href="/quant-lab" className="artha-chip text-xs">
             Quant Lab
           </Link>
-          <Link href="/research/screener" className="ad-chip text-xs">
+          <Link href="/research/screener" className="artha-chip text-xs">
             Screener &amp; SIF
           </Link>
-          <Link href="/portfolio-xray" className="ad-chip text-xs">
+          <Link href="/portfolio-xray" className="artha-chip text-xs">
             Portfolio X-Ray
           </Link>
-          <Link href="/swp-simulator" className="ad-chip text-xs">
+          <Link href="/swp-simulator" className="artha-chip text-xs">
             SWP Simulator
           </Link>
         </nav>
-        <span className="ml-auto ad-pill">v2.0 · Open Source</span>
+        <div className="ml-auto flex items-center gap-2">
+          <ThemeToggleButton />
+          <span className="artha-pill">v2.0 · Open Source</span>
+        </div>
       </header>
 
       {/* Architectural Hero */}
-      <main className="flex-1 w-full max-w-[1280px] mx-auto px-5 sm:px-8 py-10 sm:py-14">
+      <main id="main-content" tabIndex={-1} className="flex-1 w-full max-w-[1280px] mx-auto px-5 sm:px-8 py-10 sm:py-14 outline-none">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center mb-14">
           <div className="lg:col-span-7 flex flex-col gap-5">
-            <p className="ad-eyebrow">(00) // QUANTITATIVE INDIAN MUTUAL FUND WORKBENCH</p>
-            <h1 className="ad-display text-4xl sm:text-6xl leading-[1.02]">
+            <p className="artha-eyebrow">(00) // QUANTITATIVE INDIAN MUTUAL FUND WORKBENCH</p>
+            <h1 className="artha-display text-4xl sm:text-6xl leading-[1.02]">
               <span className="text-[var(--ad-muted)]">Research-grade</span> mutual fund planning,
               built like a blueprint.
             </h1>
@@ -113,12 +124,12 @@ export default function HomePage() {
         <section aria-labelledby="pillars-heading">
           <div className="flex items-center justify-between mb-5 flex-wrap gap-2">
             <div>
-              <p className="ad-eyebrow">(01–04) // INTEGRATED WORKBENCH SHEETS</p>
-              <h2 id="pillars-heading" className="ad-display text-2xl sm:text-3xl mt-1">
+              <p className="artha-eyebrow">(01–04) // INTEGRATED WORKBENCH SHEETS</p>
+              <h2 id="pillars-heading" className="artha-display text-2xl sm:text-3xl mt-1">
                 Four precision instruments
               </h2>
             </div>
-            <span className="ad-mono text-xs text-[var(--ad-muted)]">
+            <span className="artha-mono text-xs text-[var(--ad-muted)]">
               DETERMINISTIC TS · ZERO LLM MATH
             </span>
           </div>
@@ -128,17 +139,17 @@ export default function HomePage() {
               <Link
                 key={p.href}
                 href={p.href}
-                className="ad-sheet group flex flex-col gap-4 hover:border-[var(--ad-blue)] transition-colors"
+                className="artha-sheet group flex flex-col gap-4 hover:border-[var(--ad-blue)] transition-colors"
               >
                 <div className="flex items-center justify-between">
-                  <span className="ad-mono text-xs text-[var(--ad-muted)]">
+                  <span className="artha-mono text-xs text-[var(--ad-muted)]">
                     NO. {p.num} / 04
                   </span>
                   <div className="flex items-center gap-2">
                     {p.tags.map((tag) => (
                       <span
                         key={tag}
-                        className="ad-mono text-[10px] uppercase tracking-wider px-2 py-0.5 rounded bg-[var(--ad-tile)] text-[var(--ad-graphite)]"
+                        className="artha-mono text-[10px] uppercase tracking-wider px-2 py-0.5 rounded bg-[var(--ad-tile)] text-[var(--ad-graphite)]"
                       >
                         {tag}
                       </span>

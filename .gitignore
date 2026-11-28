@@ -16,6 +16,5 @@ Thumbs.db
 *.log
 
 # Local Design Reference (excluded from repository branding)
-Design_Idea.md
 public/pdf.worker.min.mjs
 tsconfig.tsbuildinfo

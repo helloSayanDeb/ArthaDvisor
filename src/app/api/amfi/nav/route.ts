@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getUnifiedCatalog } from '@/lib/mf/catalog';
+import { applyRateLimit } from '@/lib/rateLimit';
+import { isValidIsoCalendarDate } from '@/lib/validation';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -13,6 +15,9 @@ export const dynamic = 'force-dynamic';
  * - Historical NAV on a specific AMFI date (`?date=YYYY-MM-DD`) via AMFI `/api/nav-history`
  */
 export async function GET(req: NextRequest) {
+  const limited = applyRateLimit(req, { bucket: 'amfi-nav', limit: 90 });
+  if (limited) return limited;
+
   const sp = req.nextUrl.searchParams;
   const segment = sp.get('segment') ?? 'all';
   const amc = sp.get('amc') ?? 'all';
@@ -20,14 +25,22 @@ export async function GET(req: NextRequest) {
   const plan = sp.get('plan') ?? 'all';
   const option = sp.get('option') ?? 'all';
   const q = sp.get('q')?.trim().toLowerCase() ?? '';
-  const date = sp.get('date'); // YYYY-MM-DD for historical AMFI date snapshot
+  const rawDate = sp.get('date'); // YYYY-MM-DD for historical AMFI date snapshot
+  const date = rawDate !== null ? rawDate.trim() : null;
   const limitRaw = Number.parseInt(sp.get('limit') ?? '200', 10);
   const limit = Number.isFinite(limitRaw) ? Math.min(Math.max(limitRaw, 1), 600) : 200;
 
+  if (date !== null && date !== '' && !isValidIsoCalendarDate(date)) {
+    return NextResponse.json(
+      { error: 'Invalid date parameter. Expected a valid YYYY-MM-DD calendar date.' },
+      { status: 400 },
+    );
+  }
+
   try {
-    if (date && /^\d{4}-\d{2}-\d{2}$/.test(date)) {
+    if (date && isValidIsoCalendarDate(date)) {
       const res = await fetch(
-        `https://www.amfiindia.com/api/nav-history?query_type=all_for_date&from_date=${date}`,
+        `https://www.amfiindia.com/api/nav-history?query_type=all_for_date&from_date=${encodeURIComponent(date)}`,
         { signal: AbortSignal.timeout(15000) },
       );
       if (res.ok) {

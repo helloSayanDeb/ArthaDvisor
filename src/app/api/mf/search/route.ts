@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { classifySchemeName } from '@/lib/mf/amfiParser';
 import { getUnifiedCatalog, searchUnifiedCatalog } from '@/lib/mf/catalog';
+import { applyRateLimit } from '@/lib/rateLimit';
 import type { MfSchemeSummary } from '@/types/mf';
 
 interface UpstreamSearchItem {
@@ -8,13 +9,27 @@ interface UpstreamSearchItem {
   schemeName: string;
 }
 
+const MAX_FALLBACK_CACHE_ENTRIES = 500;
 const fallbackCache = new Map<string, { data: MfSchemeSummary[]; ts: number }>();
 const FALLBACK_TTL_MS = 5 * 60 * 1000;
+
+function setLruFallbackCache(key: string, entry: { data: MfSchemeSummary[]; ts: number }): void {
+  if (fallbackCache.has(key)) {
+    fallbackCache.delete(key);
+  } else if (fallbackCache.size >= MAX_FALLBACK_CACHE_ENTRIES) {
+    const oldest = fallbackCache.keys().next().value;
+    if (oldest !== undefined) fallbackCache.delete(oldest);
+  }
+  fallbackCache.set(key, entry);
+}
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 export async function GET(req: NextRequest) {
+  const limited = applyRateLimit(req, { bucket: 'mf-search', limit: 180 });
+  if (limited) return limited;
+
   const sp = req.nextUrl.searchParams;
   const q = sp.get('q')?.trim() ?? '';
   const plan = sp.get('plan') ?? 'all';
@@ -97,7 +112,7 @@ export async function GET(req: NextRequest) {
               };
             })
         : [];
-      fallbackCache.set(key, { data: schemes, ts: Date.now() });
+      setLruFallbackCache(key, { data: schemes, ts: Date.now() });
     } catch (err) {
       if (cached) {
         schemes = cached.data;
