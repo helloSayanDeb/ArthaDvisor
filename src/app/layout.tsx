@@ -45,6 +45,20 @@ export const metadata: Metadata = {
       { url: '/icon.svg', type: 'image/svg+xml' },
     ],
   },
+  openGraph: {
+    type: 'website',
+    siteName: 'ArthaDvisor',
+    title: 'ArthaDvisor — Quantitative MF Planning Suite',
+    description:
+      'Free, open-source Indian mutual fund planning, historical research, portfolio X-ray, and tax-aware SWP simulator. Zero data leaves your browser.',
+    url: 'https://arthadvisor.vercel.app',
+  },
+  twitter: {
+    card: 'summary',
+    title: 'ArthaDvisor — Quantitative MF Planning Suite',
+    description:
+      'Free, open-source Indian mutual fund research workbench. SIP, XIRR, rolling returns, portfolio overlap. Zero logins, zero data leaks.',
+  },
 };
 
 export const viewport: Viewport = {

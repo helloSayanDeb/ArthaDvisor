@@ -57,7 +57,7 @@ export default function HomePage() {
   return (
     <div className="min-h-screen ad-dots flex flex-col">
       {/* Header */}
-      <header className="ad-no-print border-b border-[var(--ad-rule)] bg-[var(--ad-paper)]/90 backdrop-blur-xs px-5 sm:px-8 py-3.5 flex items-center gap-3 flex-wrap">
+      <header className="ad-no-print sticky top-0 z-20 border-b border-[var(--ad-rule)] bg-[var(--ad-paper)]/90 backdrop-blur-xs px-5 sm:px-8 py-3.5 flex items-center gap-3 flex-wrap">
         <Link href="/" className="flex items-center gap-2.5 min-h-[44px]">
           <BrandMark size={28} />
           <span className="font-medium text-lg tracking-tight text-[var(--ad-ink)]">
