@@ -53,7 +53,7 @@ export const AMC_AND_SIF_DIRECTORY: AmcDirectoryEntry[] = [
     mfId: '42',
     sifId: null,
     factsheetUrl: 'https://invescomutualfund.com/literature-and-form?tab=Factsheet',
-    disclosuresUrl: 'https://invescomutualfund.com/about-us?tab=Statutory',
+    disclosuresUrl: 'https://www.invescomutualfund.com/literature-forms/monthly-holdings',
   },
   {
     id: 'lic-mf',
@@ -193,7 +193,7 @@ export const AMC_AND_SIF_DIRECTORY: AmcDirectoryEntry[] = [
     mfId: '58',
     sifId: null,
     factsheetUrl: 'https://www.unionmf.com/downloads/others/monthly-factsheets',
-    disclosuresUrl: 'https://www.unionmf.com/about-us/statutory-disclosures',
+    disclosuresUrl: 'https://www.unionmf.com/about-us/downloads',
   },
   {
     id: 'baroda-bnp-paribas-mf',
@@ -213,7 +213,7 @@ export const AMC_AND_SIF_DIRECTORY: AmcDirectoryEntry[] = [
     mfId: '80',
     sifId: null,
     factsheetUrl: 'https://www.angelonemf.com/downloads',
-    disclosuresUrl: 'https://www.angelonemf.com/statutory-disclosures',
+    disclosuresUrl: 'https://www.angelonemf.com/downloads',
   },
   {
     id: 'wealth-company-mf',
@@ -222,8 +222,8 @@ export const AMC_AND_SIF_DIRECTORY: AmcDirectoryEntry[] = [
     segment: 'MF',
     mfId: '84',
     sifId: null,
-    factsheetUrl: 'https://www.amfiindia.com/net-asset-value',
-    disclosuresUrl: 'https://www.amfiindia.com/research-information',
+    factsheetUrl: 'https://www.wealthcompanyamc.in/literature-forms/statutory-disclosures/disclosure-on-group-companies/',
+    disclosuresUrl: 'https://www.wealthcompanyamc.in/literature-forms/portfolio-documents/monthly/',
   },
   {
     id: 'bandhan-mf',
@@ -243,7 +243,7 @@ export const AMC_AND_SIF_DIRECTORY: AmcDirectoryEntry[] = [
     mfId: '37',
     sifId: null,
     factsheetUrl: 'https://www.assetmanagement.hsbc.co.in/en/mutual-funds/investor-resources/factsheets',
-    disclosuresUrl: 'https://www.assetmanagement.hsbc.co.in/en/mutual-funds/investor-resources/disclosure',
+    disclosuresUrl: 'https://www.assetmanagement.hsbc.co.in/en/mutual-funds/investor-resources/information-library',
   },
   {
     id: 'shriram-mf',
@@ -293,7 +293,7 @@ export const AMC_AND_SIF_DIRECTORY: AmcDirectoryEntry[] = [
     mfId: '57',
     sifId: null,
     factsheetUrl: 'https://www.pgimindiamf.com/forms-and-updates/factsheets',
-    disclosuresUrl: 'https://www.pgimindiamf.com/statutory-disclosure',
+    disclosuresUrl: 'https://www.pgimindia.com/mutual-funds/disclosures/Portfolios/Monthly-Portfolio',
   },
   {
     id: 'sundaram-mf',
@@ -313,7 +313,7 @@ export const AMC_AND_SIF_DIRECTORY: AmcDirectoryEntry[] = [
     mfId: '16',
     sifId: null,
     factsheetUrl: 'https://www.jmfinancialmf.com/downloads/Factsheet',
-    disclosuresUrl: 'https://www.jmfinancialmf.com/statutory-disclosures',
+    disclosuresUrl: 'https://www.jmfinancialmf.com/downloads/Portfolio-Disclosure',
   },
   {
     id: 'mahindra-manulife-mf',
@@ -323,7 +323,8 @@ export const AMC_AND_SIF_DIRECTORY: AmcDirectoryEntry[] = [
     mfId: '69',
     sifId: null,
     factsheetUrl: 'https://www.mahindramanulife.com/downloads',
-    disclosuresUrl: 'https://www.mahindramanulife.com/statutory-disclosures',
+    disclosuresUrl:
+      'https://www.mahindramanulife.com/downloads#disclosures-portfolio-disclosure-monthly-portfolio-disclosure',
   },
   {
     id: 'whiteoak-capital-mf',
@@ -343,7 +344,7 @@ export const AMC_AND_SIF_DIRECTORY: AmcDirectoryEntry[] = [
     mfId: '32',
     sifId: null,
     factsheetUrl: 'https://www.canararobeco.com/forms-downloads/factsheets',
-    disclosuresUrl: 'https://www.canararobeco.com/statutory-disclosures',
+    disclosuresUrl: 'https://www.canararobeco.com/documents/statutory-disclosures/scheme-dashboard/scheme-monthly-portfolio/',
   },
   {
     id: 'ppfas-mf',
@@ -383,7 +384,7 @@ export const AMC_AND_SIF_DIRECTORY: AmcDirectoryEntry[] = [
     mfId: '54',
     sifId: null,
     factsheetUrl: 'https://navi.com/mutual-fund/downloads/factsheet',
-    disclosuresUrl: 'https://navi.com/mutual-fund/downloads/disclosures',
+    disclosuresUrl: 'https://navi.com/mutual-fund/downloads/portfolio/',
   },
   {
     id: 'trust-mf',
@@ -403,7 +404,7 @@ export const AMC_AND_SIF_DIRECTORY: AmcDirectoryEntry[] = [
     mfId: '72',
     sifId: null,
     factsheetUrl: 'https://www.samcomf.com/downloads',
-    disclosuresUrl: 'https://www.samcomf.com/statutory-disclosures',
+    disclosuresUrl: 'https://www.samcomf.com/StatutoryDisclosure',
   },
   {
     id: 'nj-mf',
@@ -413,7 +414,7 @@ export const AMC_AND_SIF_DIRECTORY: AmcDirectoryEntry[] = [
     mfId: '74',
     sifId: null,
     factsheetUrl: 'https://www.njmutualfund.com/downloads.php',
-    disclosuresUrl: 'https://www.njmutualfund.com/statutory_disclosure.php',
+    disclosuresUrl: 'https://www.njmutualfund.com/njmf-download?nme=127',
   },
   {
     id: 'bajaj-finserv-mf',
@@ -433,7 +434,7 @@ export const AMC_AND_SIF_DIRECTORY: AmcDirectoryEntry[] = [
     mfId: '76',
     sifId: null,
     factsheetUrl: 'https://www.heliosmf.in/downloads/',
-    disclosuresUrl: 'https://www.heliosmf.in/statutory-disclosures/',
+    disclosuresUrl: 'https://www.heliosmf.in/portfolio-disclosure/',
   },
   {
     id: 'ilfs-mf',
@@ -443,7 +444,7 @@ export const AMC_AND_SIF_DIRECTORY: AmcDirectoryEntry[] = [
     mfId: '63',
     sifId: null,
     factsheetUrl: 'https://www.ilfsinfrafund.com/',
-    disclosuresUrl: 'https://www.ilfsinfrafund.com/disclosures.html',
+    disclosuresUrl: 'https://www.ilfsinfrafund.com/other.html',
   },
   {
     id: 'unifi-mf',
@@ -453,7 +454,7 @@ export const AMC_AND_SIF_DIRECTORY: AmcDirectoryEntry[] = [
     mfId: '78',
     sifId: null,
     factsheetUrl: 'https://unifimf.com/downloads',
-    disclosuresUrl: 'https://unifimf.com/statutory-disclosures',
+    disclosuresUrl: 'https://unifimf.com/statutory/',
   },
   {
     id: 'jio-blackrock-mf',
@@ -463,7 +464,8 @@ export const AMC_AND_SIF_DIRECTORY: AmcDirectoryEntry[] = [
     mfId: '81',
     sifId: null,
     factsheetUrl: 'https://www.jioblackrockamc.com/downloads',
-    disclosuresUrl: 'https://www.jioblackrockamc.com/statutory-disclosures',
+    disclosuresUrl:
+      'https://www.jioblackrockamc.com/statutory-disclosure/disclosures/monthly-portfolio-disclosure',
   },
   {
     id: 'capitalmind-mf',
@@ -473,7 +475,7 @@ export const AMC_AND_SIF_DIRECTORY: AmcDirectoryEntry[] = [
     mfId: '82',
     sifId: null,
     factsheetUrl: 'https://www.capitalmindmf.com/downloads',
-    disclosuresUrl: 'https://www.capitalmindmf.com/disclosures',
+    disclosuresUrl: 'https://www.capitalmindmf.com/statutory-disclosures.html',
   },
   {
     id: 'abakkus-mf',
@@ -482,8 +484,8 @@ export const AMC_AND_SIF_DIRECTORY: AmcDirectoryEntry[] = [
     segment: 'MF',
     mfId: '85',
     sifId: null,
-    factsheetUrl: 'https://www.abakkusmf.com/',
-    disclosuresUrl: 'https://www.amfiindia.com/research-information',
+    factsheetUrl: 'https://www.abakkusmf.com/factsheet.html',
+    disclosuresUrl: 'https://www.abakkusmf.com/statutory-disclosures.html',
   },
   {
     id: 'choice-mf',
@@ -492,8 +494,8 @@ export const AMC_AND_SIF_DIRECTORY: AmcDirectoryEntry[] = [
     segment: 'MF',
     mfId: '83',
     sifId: null,
-    factsheetUrl: 'https://www.amfiindia.com/net-asset-value',
-    disclosuresUrl: 'https://www.amfiindia.com/research-information',
+    factsheetUrl: 'https://www.choicemf.com/disclosures/factsheets',
+    disclosuresUrl: 'https://www.choicemf.com/disclosures/monthly-portfolio',
   },
   {
     id: 'ask-mf',
@@ -502,8 +504,8 @@ export const AMC_AND_SIF_DIRECTORY: AmcDirectoryEntry[] = [
     segment: 'MF',
     mfId: null,
     sifId: null,
-    factsheetUrl: 'https://www.amfiindia.com/net-asset-value',
-    disclosuresUrl: 'https://www.amfiindia.com/research-information',
+    factsheetUrl: 'https://www.askmutualfund.com/#/downloads',
+    disclosuresUrl: 'https://www.askmutualfund.com/#/downloads',
   },
   {
     id: 'monarch-mf',
@@ -512,8 +514,8 @@ export const AMC_AND_SIF_DIRECTORY: AmcDirectoryEntry[] = [
     segment: 'MF',
     mfId: null,
     sifId: null,
-    factsheetUrl: 'https://www.amfiindia.com/net-asset-value',
-    disclosuresUrl: 'https://www.amfiindia.com/research-information',
+    factsheetUrl: 'https://monarchamc.in/forms-downloads/statutory/factsheet',
+    disclosuresUrl: 'https://monarchamc.in/forms-downloads/portfolio-holdings/monthly',
   },
   {
     id: 'lakshya-mf',
@@ -522,8 +524,8 @@ export const AMC_AND_SIF_DIRECTORY: AmcDirectoryEntry[] = [
     segment: 'MF',
     mfId: null,
     sifId: null,
-    factsheetUrl: 'https://www.amfiindia.com/net-asset-value',
-    disclosuresUrl: 'https://www.amfiindia.com/research-information',
+    factsheetUrl: 'https://lakshyafunds.com/compliance?tab=fund-docs',
+    disclosuresUrl: 'https://lakshyafunds.com/compliance',
   },
   {
     id: 'carnelian-mf',
@@ -532,8 +534,8 @@ export const AMC_AND_SIF_DIRECTORY: AmcDirectoryEntry[] = [
     segment: 'MF',
     mfId: null,
     sifId: null,
-    factsheetUrl: 'https://www.amfiindia.com/net-asset-value',
-    disclosuresUrl: 'https://www.amfiindia.com/research-information',
+    factsheetUrl: 'https://carnelianmf.com/forms-and-downloads',
+    disclosuresUrl: 'https://carnelianmf.com/statutory-disclosures',
   },
   {
     id: 'taurus-mf',
@@ -543,7 +545,7 @@ export const AMC_AND_SIF_DIRECTORY: AmcDirectoryEntry[] = [
     mfId: '26',
     sifId: null,
     factsheetUrl: 'https://www.taurusmutualfund.com/downloads',
-    disclosuresUrl: 'https://www.taurusmutualfund.com/statutory-disclosures',
+    disclosuresUrl: 'https://taurusmutualfund.com/monthly-portfolio',
   },
   {
     id: 'old-bridge-mf',
@@ -562,8 +564,8 @@ export const AMC_AND_SIF_DIRECTORY: AmcDirectoryEntry[] = [
     segment: 'MF',
     mfId: null,
     sifId: null,
-    factsheetUrl: 'https://www.amfiindia.com/net-asset-value',
-    disclosuresUrl: 'https://www.amfiindia.com/research-information',
+    factsheetUrl: 'https://www.alphagrepmf.ai/disclosures',
+    disclosuresUrl: 'https://www.alphagrepmf.ai/disclosures',
   },
   // Specialized Investment Funds (SIF) AMCs
   {

@@ -12,6 +12,8 @@ import {
   startIdleTimer,
   VAULT_TTL_MS,
 } from '@/features/portfolio-xray/helpers/ephemeralVault';
+import type { EncryptedVaultPayload } from '@/types/portfolio';
+import { HOLDINGS_DOC_122639 } from '../e2e/fixtures/holdings';
 
 if (!globalThis.crypto?.subtle) {
   Object.defineProperty(globalThis, 'crypto', { value: webcrypto, configurable: true });
@@ -26,6 +28,7 @@ describe('ephemeralVault (AES-GCM + 6h idle auto-purge)', () => {
 
   afterEach(() => {
     purgeVault();
+    vi.restoreAllMocks();
     vi.useRealTimers();
   });
 
@@ -111,5 +114,90 @@ describe('ephemeralVault (AES-GCM + 6h idle auto-purge)', () => {
     // Even if an attacker replays the captured sessionStorage ciphertext, key is gone
     sessionStorage.setItem('ad_portfolio_vault', capturedEnvelope);
     expect(await decryptVaultData()).toBeNull();
+  });
+
+  it('round-trips EncryptedVaultPayload with disclosureDocs in both memory-key and PIN modes', async () => {
+    const manualDoc = {
+      ...HOLDINGS_DOC_122639,
+      sourceLabel: 'Manual Client Disclosure (ppfas.csv)',
+      disclosureDate: '2026-11-15',
+    };
+    const payload: EncryptedVaultPayload = {
+      holdings: [
+        {
+          id: 'h-1',
+          folioNumber: '12345',
+          schemeCode: 122639,
+          isin: 'INF879O01027',
+          schemeName: 'Parag Parikh Flexi Cap Fund - Direct Plan - Growth',
+          amcName: 'PPFAS Mutual Fund',
+          planType: 'Direct',
+          category: 'Equity Scheme - Flexi Cap Fund',
+          units: 100,
+          nav: 89,
+          navDate: '2026-10-31',
+          costValue: 7000,
+          marketValue: 8900,
+          xirrPct: null,
+          transactions: [],
+        },
+      ],
+      investorName: 'Aarav Mehta',
+      statementPeriod: '2026-11',
+      disclosureDocs: [manualDoc],
+    };
+
+    await encryptVaultData(payload);
+    const restoredMemory = await decryptVaultData<EncryptedVaultPayload>();
+    expect(restoredMemory).toEqual(payload);
+    expect(restoredMemory?.disclosureDocs?.[0].sourceLabel).toBe(
+      'Manual Client Disclosure (ppfas.csv)',
+    );
+
+    await encryptVaultData(payload, '4829');
+    const restoredPin = await decryptVaultData<EncryptedVaultPayload>('4829');
+    expect(restoredPin).toEqual(payload);
+  });
+
+  it('remains backward-compatible when decrypting legacy payloads lacking disclosureDocs', async () => {
+    const legacyPayload = {
+      holdings: [
+        {
+          id: 'legacy-1',
+          folioNumber: '111',
+          schemeCode: 118989,
+          isin: 'INF179K01BB8',
+          schemeName: 'HDFC Flexi Cap Fund',
+          amcName: 'HDFC Mutual Fund',
+          planType: 'Direct' as const,
+          category: 'Equity',
+          units: 50,
+          nav: 1800,
+          navDate: '2026-10-31',
+          costValue: 80000,
+          marketValue: 90000,
+          xirrPct: null,
+          transactions: [],
+        },
+      ],
+      investorName: 'Legacy User',
+      statementPeriod: null,
+    };
+
+    await encryptVaultData(legacyPayload, '4829');
+    const restored = await decryptVaultData<EncryptedVaultPayload>('4829');
+    expect(restored?.holdings).toHaveLength(1);
+    expect(restored?.investorName).toBe('Legacy User');
+    expect(restored?.disclosureDocs).toBeUndefined();
+  });
+
+  it('propagates QuotaExceededError from sessionStorage.setItem so callers can downgrade payload', async () => {
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('Session storage quota exceeded', 'QuotaExceededError');
+    });
+
+    await expect(encryptVaultData({ holdings: [{ id: '1' }] })).rejects.toThrow(
+      /quota exceeded/i,
+    );
   });
 });

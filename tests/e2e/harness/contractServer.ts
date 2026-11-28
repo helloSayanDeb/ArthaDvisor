@@ -613,18 +613,36 @@ export async function startContractServer(
     }
 
     if (method === 'GET' && pathname.startsWith('/api/holdings/')) {
-      const amcOrScheme = decodeURIComponent(pathname.slice('/api/holdings/'.length));
+      const amcOrScheme = decodeURIComponent(pathname.slice('/api/holdings/'.length)).trim();
       if (amcOrScheme === 'manifest') {
         sendJson(res, 200, manifest);
         return;
       }
+      if (!/^[a-z0-9_-]{1,64}$/i.test(amcOrScheme)) {
+        sendJson(res, 400, { error: 'Invalid holdings identifier' });
+        return;
+      }
       if (/^\d+$/.test(amcOrScheme)) {
-        const doc = HOLDINGS_DOCS_BY_KEY[amcOrScheme];
-        if (!doc) {
+        const directDoc = HOLDINGS_DOCS_BY_KEY[amcOrScheme];
+        const canonicalCode = manifest.schemeIndex[amcOrScheme]?.canonicalSchemeCode;
+        const resolvedDoc =
+          directDoc ?? (canonicalCode ? HOLDINGS_DOCS_BY_KEY[String(canonicalCode)] : undefined);
+        if (!resolvedDoc) {
           sendJson(res, 404, { error: `Holdings for scheme ${amcOrScheme} not found.` });
           return;
         }
-        sendJson(res, 200, doc);
+        sendJson(
+          res,
+          200,
+          directDoc
+            ? resolvedDoc
+            : {
+                ...resolvedDoc,
+                schemeCode: Number.parseInt(amcOrScheme, 10),
+                schemeName:
+                  manifest.schemeIndex[amcOrScheme]?.schemeName ?? resolvedDoc.schemeName,
+              },
+        );
         return;
       }
       const amcKey = amcOrScheme.toLowerCase();

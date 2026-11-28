@@ -20,13 +20,24 @@ export interface DiscoveredDisclosureAsset {
 const DISCLOSURE_KEYWORDS_RE =
   /\b(monthly|portfolio|sebi|disclosure|consolidated|scheme|holdings?|asset)\b/i;
 
-const EXCLUSION_KEYWORDS_RE =
-  /(?:^|[^a-z])(ter|commission|sid|kim|sai|voting|addendum|stewardship|proxy|notice|circular|factsheet|risk-?o-?meter|top-?10|branches?|unclaimed|kyc|grievance|nav[-_\s]*(?:history|after)|dividend[-_\s]*history|brokerage|remuneration|csr|tracking[-_\s]*difference|money[-_\s]*market[-_\s]*transactions|amc[-_\s]*own|alignment[-_\s]*of[-_\s]*interest|issuerwise[-_\s]*disclosures?|fortnightly|monthly[-_\s]*overlap)(?=$|[^a-z0-9])/i;
+const BASE_EXCLUSION_TOKENS =
+  'ter|commission|sid|kim|sai|voting|addendum|stewardship|proxy|notice|circular|factsheet|risk-?o-?meter|top-?10|branches?|unclaimed|kyc|grievance|nav[-_\\s]*(?:history|after)|dividend[-_\\s]*history|brokerage|remuneration|csr|tracking[-_\\s]*difference|money[-_\\s]*market[-_\\s]*transactions|amc[-_\\s]*own|alignment[-_\\s]*of[-_\\s]*interest|issuerwise[-_\\s]*disclosures?|fortnightly|fn|(?:monthly|portfolio)[-_\\s]*overlap|information[-_\\s]*ratio|ir|scheme[-_\\s]*dashboard|scheme[-_\\s]*performance|investor[-_\\s]*complaints?|empanelment|geographical[-_\\s]*spread|mis[-_\\s]*selling|sebi[-_\\s]*transaction[-_\\s]*report|allocation[-_\\s]*of[-_\\s]*net[-_\\s]*assets?|disclosure[-_\\s]*of[-_\\s]*investments?|aaum|aum';
+
+const EXCLUSION_KEYWORDS_RE = new RegExp(
+  `(?:^|[^a-z])(${BASE_EXCLUSION_TOKENS}|half[-_\\s]*yearly)(?=$|[^a-z0-9])`,
+  'i',
+);
+const EXCLUSION_KEYWORDS_ALLOW_HALF_YEARLY_RE = new RegExp(
+  `(?:^|[^a-z])(${BASE_EXCLUSION_TOKENS})(?=$|[^a-z0-9])`,
+  'i',
+);
 
 const ASSET_EXT_RE = /\.(?:xlsx?|zip|csv|pdf)(?:[?#].*)?$/i;
+// HSBC Sitecore media items for recent months omit `.xlsx` while returning application/vnd.openxmlformats-officedocument.spreadsheetml.sheet
+const SITE_CORE_PORTFOLIO_MEDIA_RE = /\/portfolios\/document-\d{8}\/[a-z0-9-]+$/i;
 // Allows spaces inside href="..." and JSON string literals so spaced filenames extract properly
 const URL_IN_HTML_OR_JSON_RE =
-  /(?:href\s*=\s*["']|["'])((?:https?:)?\/\/[^"'<>\\\r\n]+\.(?:xlsx?|zip|csv|pdf)(?:\?[^"'<>\\\r\n]*)?|\/[^"'<>\\\r\n]+\.(?:xlsx?|zip|csv|pdf)(?:\?[^"'<>\\\r\n]*)?)["']/gi;
+  /(?:href\s*=\s*["']|["'])((?:https?:)?\/\/[^"'<>\\\r\n]+\.(?:xlsx?|zip|csv|pdf)(?:[?#][^"'<>\\\r\n]*)?|\/[^"'<>\\\r\n]+\.(?:xlsx?|zip|csv|pdf)(?:[?#][^"'<>\\\r\n]*)?)["']/gi;
 
 const MONTHS_ABBR: Record<string, { mm: string; days: string }> = {
   jan: { mm: '01', days: '31' },
@@ -77,29 +88,46 @@ export function detectDateFromAssetText(text: string): string | null {
   const exact = parseDateFromText(decoded);
   if (exact) return exact;
 
+  const currentYear = new Date().getUTCFullYear();
+
   // Compact ddmmyyyy like Monthly_Portfolio_30102026 or 31102026_abslmf
-  const ddmmyyyy = /(?:^|[^0-9])(0[1-9]|[12]\d|3[01])(0[1-9]|1[0-2])(20\d{2})(?=$|[^0-9])/.exec(
-    decoded,
-  );
-  if (ddmmyyyy) {
-    return `${ddmmyyyy[3]}-${ddmmyyyy[2]}-${ddmmyyyy[1]}`;
+  for (const ddmmyyyy of decoded.matchAll(
+    /(?:^|[^0-9])(0[1-9]|[12]\d|3[01])(0[1-9]|1[0-2])(20\d{2})(?=$|[^0-9])/g,
+  )) {
+    const yr = Number.parseInt(ddmmyyyy[3], 10);
+    const mo = Number.parseInt(ddmmyyyy[2], 10);
+    const dy = Number.parseInt(ddmmyyyy[1], 10);
+    const probe = new Date(Date.UTC(yr, mo - 1, dy));
+    if (
+      yr >= 2000 &&
+      yr <= currentYear &&
+      probe.getUTCFullYear() === yr &&
+      probe.getUTCMonth() === mo - 1 &&
+      probe.getUTCDate() === dy
+    ) {
+      return `${ddmmyyyy[3]}-${ddmmyyyy[2]}-${ddmmyyyy[1]}`;
+    }
   }
 
-  // Month+Year like Oct2026, Oct_26, October-2026, Oct%2026 (ignore day numbers like Aug31)
-  const maxAllowedYr = (new Date().getUTCFullYear() % 100) + 1;
-  const mY =
-    /(?:^|[^a-z])(jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*[-_\s]*(\d{2,4})(?=$|[^0-9])/i.exec(
-      decoded,
-    );
-  if (mY) {
+  // Month+Year like Oct2026, Oct_26, October-2026, Oct%2026 (ignore day numbers like Aug31 or Aug24_2037)
+  const maxAllowedYr = currentYear % 100;
+  for (const mY of decoded.matchAll(
+    /(?:^|[^a-z])(jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*[-_\s]*(\d{2,4})(?=$|[^0-9])/gi,
+  )) {
     const info = MONTHS_ABBR[mY[1].toLowerCase()];
-    if (info) {
-      if (mY[2].length === 2) {
-        const twoDigit = Number.parseInt(mY[2], 10);
-        if (twoDigit >= 15 && twoDigit <= maxAllowedYr) {
-          return `20${mY[2]}-${info.mm}-${info.days}`;
-        }
-      } else if (mY[2].startsWith('20')) {
+    if (!info) continue;
+    if (mY[2].length === 2) {
+      const tail = decoded.slice((mY.index ?? 0) + mY[0].length);
+      if (/^(?:st|nd|rd|th)?[-_\s,]*(?:19|20)\d{2}(?=$|[^0-9])/i.test(tail)) {
+        continue;
+      }
+      const twoDigit = Number.parseInt(mY[2], 10);
+      if (twoDigit >= 15 && twoDigit <= maxAllowedYr) {
+        return `20${mY[2]}-${info.mm}-${info.days}`;
+      }
+    } else if (mY[2].length === 4 && mY[2].startsWith('20')) {
+      const fourDigit = Number.parseInt(mY[2], 10);
+      if (fourDigit >= 2000 && fourDigit <= currentYear) {
         return `${mY[2]}-${info.mm}-${info.days}`;
       }
     }
@@ -121,12 +149,20 @@ export function scoreDisclosureLink(
     }
   })();
 
-  if (!ASSET_EXT_RE.test(decoded)) return -1;
+  const pathWithoutQuery = decoded.split('?')[0].split('#')[0];
+  const isPortfolioMedia = SITE_CORE_PORTFOLIO_MEDIA_RE.test(pathWithoutQuery);
+  if (!ASSET_EXT_RE.test(decoded) && !isPortfolioMedia) return -1;
 
   // Test noise exclusions against filename + anchor text so ancestor folders like "/Monthly_Portfolio_and_RiskoMeter/" never block the main workbook
-  const filenamePart = decoded.split('/').pop()?.split('?')[0] ?? decoded;
+  const filenamePart = pathWithoutQuery.split('/').pop() ?? pathWithoutQuery;
   const filenameAndText = `${filenamePart} ${linkText}`.toLowerCase();
-  if (EXCLUSION_KEYWORDS_RE.test(filenameAndText)) return -1;
+  const allowHalfYearly = Boolean(
+    preferredKeywords?.some((kw) => /half[-_\s]*yearly/i.test(kw)),
+  );
+  const exclusionRe = allowHalfYearly
+    ? EXCLUSION_KEYWORDS_ALLOW_HALF_YEARLY_RE
+    : EXCLUSION_KEYWORDS_RE;
+  if (exclusionRe.test(filenameAndText)) return -1;
 
   const combined = `${decoded} ${linkText}`.toLowerCase();
   let score = 0;
@@ -134,7 +170,7 @@ export function scoreDisclosureLink(
   if (/portfolio/i.test(combined)) score += 3;
   if (/monthly/i.test(combined)) score += 3;
   if (/consolidated|all[-_\s]*schemes?|sebi/i.test(combined)) score += 2;
-  if (/\.xlsx?(?:[?#].*)?$/i.test(decoded)) score += 4;
+  if (/\.xlsx?(?:[?#].*)?$/i.test(decoded) || isPortfolioMedia) score += 4;
   else if (/\.zip(?:[?#].*)?$/i.test(decoded)) score += 3;
   else if (/\.csv(?:[?#].*)?$/i.test(decoded)) score += 2;
   else if (/\.pdf(?:[?#].*)?$/i.test(decoded)) score += 1;
@@ -184,31 +220,46 @@ export function extractLinksFromHtml(
 ): DiscoveredDisclosureAsset[] {
   const { source = 'html', preferredKeywords, externalOnlyHost, excludeSubstrings } = options;
 
-  // Map href -> anchor label text when available
+  // Map href -> anchor label text when available, plus collect relative anchor links (e.g. `otherfile/*.xls`, `-/media/...`)
   const anchorTextMap = new Map<string, string>();
+  const rawCandidates: string[] = [];
   const anchorRe = /<a[^>]*href\s*=\s*["']([^"']+)["'][^>]*>([\s\S]{0,240}?)<\/a>/gi;
   let am: RegExpExecArray | null;
   while ((am = anchorRe.exec(html)) !== null) {
+    const rawHrefAttr = am[1];
     const cleanText = am[2].replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
-    if (cleanText) anchorTextMap.set(am[1], cleanText);
+    if (cleanText) anchorTextMap.set(rawHrefAttr, cleanText);
+    const decodedAttr = rawHrefAttr.replace(/&amp;/gi, '&').replace(/&#x2F;/gi, '/').trim();
+    if (
+      ASSET_EXT_RE.test(decodedAttr) ||
+      SITE_CORE_PORTFOLIO_MEDIA_RE.test(decodedAttr.split('?')[0].split('#')[0])
+    ) {
+      rawCandidates.push(rawHrefAttr);
+    }
   }
 
   // Unescape JSON forward slashes (`https:\/\/...` inside Next.js scripts)
   const normalizedHtml = html.replace(/\\\//g, '/');
 
-  const seen = new Set<string>();
-  const assets: DiscoveredDisclosureAsset[] = [];
-
   let m: RegExpExecArray | null;
   const re = new RegExp(URL_IN_HTML_OR_JSON_RE.source, 'gi');
   while ((m = re.exec(normalizedHtml)) !== null) {
-    const rawMatched = m[1];
-    if (!rawMatched) continue;
+    if (m[1]) rawCandidates.push(m[1]);
+  }
+
+  const seen = new Set<string>();
+  const assets: DiscoveredDisclosureAsset[] = [];
+
+  for (const rawMatched of rawCandidates) {
     const rawHref = rawMatched.replace(/&amp;/gi, '&').replace(/&#x2F;/gi, '/').trim();
 
     let resolvedUrl: string;
     try {
-      resolvedUrl = new URL(encodeURIPathOnly(rawHref), baseUrl).href;
+      if (rawHref.startsWith('-/media/')) {
+        resolvedUrl = new URL(`/${encodeURIPathOnly(rawHref)}`, new URL(baseUrl).origin).href;
+      } else {
+        resolvedUrl = new URL(encodeURIPathOnly(rawHref), baseUrl).href;
+      }
     } catch {
       continue;
     }
@@ -222,7 +273,7 @@ export function extractLinksFromHtml(
     if (seen.has(resolvedUrl)) continue;
     seen.add(resolvedUrl);
 
-    const anchorText = anchorTextMap.get(rawMatched) ?? '';
+    const anchorText = anchorTextMap.get(rawMatched) ?? anchorTextMap.get(rawHref) ?? '';
     const score = scoreDisclosureLink(resolvedUrl, anchorText, preferredKeywords);
     if (score < 0) continue;
 
@@ -451,4 +502,287 @@ export async function discoverWithPlaywrightBrowser(
   } catch {
     return { assets: [], blockedByAntiBot: false };
   }
+}
+
+const INVESCO_MONTH_FIELDS: Array<{ field: string; month: number; mm: string }> = [
+  { field: 'DecUrl', month: 12, mm: '12' },
+  { field: 'NovUrl', month: 11, mm: '11' },
+  { field: 'OctUrl', month: 10, mm: '10' },
+  { field: 'SepUrl', month: 9, mm: '09' },
+  { field: 'AugUrl', month: 8, mm: '08' },
+  { field: 'JulUrl', month: 7, mm: '07' },
+  { field: 'JunUrl', month: 6, mm: '06' },
+  { field: 'MayUrl', month: 5, mm: '05' },
+  { field: 'AprUrl', month: 4, mm: '04' },
+  { field: 'MarUrl', month: 3, mm: '03' },
+  { field: 'FebUrl', month: 2, mm: '02' },
+  { field: 'JanUrl', month: 1, mm: '01' },
+];
+
+function buildJsonApiAsset(
+  rawUrl: string,
+  baseUrl: string,
+  label: string,
+  explicitDate: string | null,
+  preferredKeywords?: string[],
+): DiscoveredDisclosureAsset | null {
+  let resolvedUrl: string;
+  try {
+    resolvedUrl = new URL(encodeURIPathOnly(rawUrl.trim()), baseUrl).href;
+  } catch {
+    return null;
+  }
+  const score = scoreDisclosureLink(resolvedUrl, label, preferredKeywords);
+  if (score < 0) return null;
+
+  const detectedDate =
+    explicitDate ??
+    detectDateFromAssetText(label) ??
+    detectDateFromAssetText(resolvedUrl);
+  const filename =
+    resolvedUrl
+      .split('/')
+      .pop()
+      ?.split('?')[0]
+      ?.split('#')[0] ?? 'disclosure';
+
+  let boostedScore = score;
+  if (detectedDate) {
+    const ymNum = Number.parseInt(detectedDate.slice(0, 7).replace('-', ''), 10);
+    if (Number.isFinite(ymNum)) {
+      boostedScore = Math.max(score, 10 + Math.max(0, ymNum - 202400));
+    }
+  }
+
+  return {
+    url: resolvedUrl,
+    filename: decodeURIComponentSafe(filename),
+    detectedDate,
+    yearMonth: detectedDate ? detectedDate.slice(0, 7) : null,
+    score: boostedScore,
+    source: 'json_api',
+  };
+}
+
+/**
+ * Tier 1A (JSON API): queries structured unauthenticated AMC disclosure endpoints
+ * (`invesco`, `whiteoak-capital`, `nj`) directly without Playwright browser rendering.
+ */
+export async function discoverViaJsonApi(
+  amcSlug: string,
+  options: {
+    preferredKeywords?: string[];
+    timeoutMs?: number;
+  } = {},
+): Promise<{ assets: DiscoveredDisclosureAsset[]; blockedByAntiBot: boolean }> {
+  const { preferredKeywords, timeoutMs = 15000 } = options;
+  const currentYear = new Date().getUTCFullYear();
+  const seen = new Set<string>();
+  const assets: DiscoveredDisclosureAsset[] = [];
+  let blockedByAntiBot = false;
+
+  const addAsset = (asset: DiscoveredDisclosureAsset | null) => {
+    if (!asset || seen.has(asset.url)) return;
+    seen.add(asset.url);
+    assets.push(asset);
+  };
+
+  try {
+    if (amcSlug === 'invesco') {
+      const classifications = ['equity', 'hybrid', 'fixed-income', 'fund-of-funds'];
+      for (const yr of [currentYear, currentYear - 1]) {
+        const responses = await Promise.allSettled(
+          classifications.map(async (cls) => {
+            const url = `https://www.invescomutualfund.com/api/CompleteMonthlyHoldings?year=${yr}&classification=${cls}`;
+            const res = await fetch(url, {
+              headers: {
+                ...FETCH_HEADERS,
+                Accept: 'application/json, text/plain, */*',
+                Referer: 'https://www.invescomutualfund.com/literature-forms/monthly-holdings',
+              },
+              signal: AbortSignal.timeout(timeoutMs),
+            });
+            if (res.status === 401 || res.status === 403 || res.status === 429) {
+              blockedByAntiBot = true;
+              return [];
+            }
+            if (!res.ok) return [];
+            const data = (await res.json()) as Array<Record<string, unknown>>;
+            return Array.isArray(data) ? data : [];
+          }),
+        );
+
+        let yearCount = 0;
+        for (const r of responses) {
+          if (r.status !== 'fulfilled') continue;
+          for (const row of r.value) {
+            const schemeName = typeof row.Name === 'string' ? row.Name : '';
+            for (const { field, month, mm } of INVESCO_MONTH_FIELDS) {
+              const rawUrl = row[field];
+              if (typeof rawUrl !== 'string' || !rawUrl.trim()) continue;
+              const lastDay = new Date(Date.UTC(yr, month, 0)).getUTCDate();
+              const isoDate = `${yr}-${mm}-${String(lastDay).padStart(2, '0')}`;
+              const asset = buildJsonApiAsset(
+                rawUrl,
+                'https://www.invescomutualfund.com',
+                `${schemeName} Monthly Portfolio ${isoDate}`,
+                isoDate,
+                preferredKeywords,
+              );
+              if (asset) {
+                addAsset(asset);
+                yearCount++;
+              }
+            }
+          }
+        }
+        if (yearCount > 0) break;
+      }
+    } else if (amcSlug === 'whiteoak-capital') {
+      const url =
+        'https://cms.whiteoakamc.com/api/scheme-portfolios?filters[period][$eq]=Monthly&pagination[pageSize]=100&sort[0]=published_date:desc&populate=*';
+      const res = await fetch(url, {
+        headers: {
+          ...FETCH_HEADERS,
+          Accept: 'application/json, text/plain, */*',
+          Origin: 'https://mf.whiteoakamc.com',
+          Referer: 'https://mf.whiteoakamc.com/',
+        },
+        signal: AbortSignal.timeout(timeoutMs),
+      });
+      if (res.status === 401 || res.status === 403 || res.status === 429) {
+        blockedByAntiBot = true;
+      } else if (res.ok) {
+        const json = (await res.json()) as {
+          data?: Array<{
+            attributes?: {
+              scheme_name?: string;
+              doc_name?: string;
+              doc_link?: string | null;
+              doc_file?: { data?: { attributes?: { name?: string; url?: string } } | null };
+            };
+          }>;
+        };
+        for (const item of json.data ?? []) {
+          const attrs = item.attributes;
+          const fileAttrs = attrs?.doc_file?.data?.attributes;
+          const rawUrl = fileAttrs?.url ?? attrs?.doc_link;
+          if (!rawUrl || typeof rawUrl !== 'string') continue;
+
+          const label = [attrs?.scheme_name, attrs?.doc_name, fileAttrs?.name]
+            .filter((v): v is string => typeof v === 'string' && v.trim().length > 0)
+            .join(' ');
+          const explicitDate =
+            detectDateFromAssetText(fileAttrs?.name ?? '') ??
+            detectDateFromAssetText(attrs?.doc_name ?? '') ??
+            detectDateFromAssetText(rawUrl);
+
+          addAsset(
+            buildJsonApiAsset(
+              rawUrl,
+              'https://cms.whiteoakamc.com',
+              label,
+              explicitDate,
+              preferredKeywords,
+            ),
+          );
+        }
+      }
+    } else if (amcSlug === 'nj') {
+      const url = 'https://www.njmutualfund.com/njmutualfundws/api/njmf-download?nme=127';
+      const res = await fetch(url, {
+        headers: {
+          ...FETCH_HEADERS,
+          Accept: 'application/json, text/plain, */*',
+          Referer: 'https://www.njmutualfund.com/njmf-download?nme=127',
+        },
+        signal: AbortSignal.timeout(timeoutMs),
+      });
+      if (res.status === 401 || res.status === 403 || res.status === 429) {
+        blockedByAntiBot = true;
+      } else if (res.ok) {
+        const json = (await res.json()) as {
+          sections?: Array<{
+            name?: string;
+            files?: Array<{ label?: string; url?: string }>;
+          }>;
+        };
+        const sections = [...(json.sections ?? [])].reverse();
+        for (const section of sections) {
+          for (const file of section.files ?? []) {
+            if (!file.url || typeof file.url !== 'string') continue;
+            const label = [section.name, file.label]
+              .filter((v): v is string => typeof v === 'string' && v.trim().length > 0)
+              .join(' ');
+            const explicitDate =
+              detectDateFromAssetText(file.label ?? '') ??
+              detectDateFromAssetText(file.url);
+            addAsset(
+              buildJsonApiAsset(
+                file.url,
+                'https://www.njmutualfund.com',
+                label,
+                explicitDate,
+                preferredKeywords,
+              ),
+            );
+          }
+        }
+      }
+    } else if (amcSlug === 'alphagrep') {
+      const url =
+        'https://cmsweb.alphagrepmf.ai/api/portfolios?pagination[pageSize]=100&sort[0]=publishedAt:desc&populate=*';
+      const res = await fetch(url, {
+        headers: {
+          ...FETCH_HEADERS,
+          Accept: 'application/json, text/plain, */*',
+          Origin: 'https://www.alphagrepmf.ai',
+          Referer: 'https://www.alphagrepmf.ai/',
+        },
+        signal: AbortSignal.timeout(timeoutMs),
+      });
+      if (res.status === 401 || res.status === 403 || res.status === 429) {
+        blockedByAntiBot = true;
+      } else if (res.ok) {
+        const json = (await res.json()) as {
+          data?: Array<{
+            title?: string;
+            file?: { name?: string; url?: string } | null;
+            accordian_name?: { Name?: string } | null;
+            scheme?: { Name?: string } | null;
+          }>;
+        };
+        for (const item of json.data ?? []) {
+          const rawUrl = item.file?.url;
+          if (!rawUrl || typeof rawUrl !== 'string') continue;
+          const label = [item.scheme?.Name, item.accordian_name?.Name, item.title, item.file?.name]
+            .filter((v): v is string => typeof v === 'string' && v.trim().length > 0)
+            .join(' ');
+          const explicitDate =
+            detectDateFromAssetText(item.file?.url ?? '') ??
+            detectDateFromAssetText(item.file?.name ?? '') ??
+            detectDateFromAssetText(label);
+          addAsset(
+            buildJsonApiAsset(
+              rawUrl,
+              'https://cmsweb.alphagrepmf.ai',
+              label,
+              explicitDate,
+              preferredKeywords,
+            ),
+          );
+        }
+      }
+    }
+  } catch {
+    return { assets: [], blockedByAntiBot };
+  }
+
+  return {
+    assets: assets.sort(
+      (a, b) =>
+        (b.detectedDate ?? '').localeCompare(a.detectedDate ?? '') || b.score - a.score,
+    ),
+    blockedByAntiBot: assets.length === 0 && blockedByAntiBot,
+  };
 }

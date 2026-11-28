@@ -1,3 +1,5 @@
+import type { FundHoldingsDocument } from '@/types/holdings';
+
 export interface CasTransaction {
   date: string; // YYYY-MM-DD
   description: string;
@@ -44,4 +46,11 @@ export interface EncryptedVaultEnvelope {
   saltBase64?: string;
   lastActivityAt: number;
   expiresAt: number;
+}
+
+export interface EncryptedVaultPayload {
+  holdings: PortfolioHoldingItem[];
+  investorName: string | null;
+  statementPeriod: string | null;
+  disclosureDocs?: FundHoldingsDocument[];
 }

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent } f
 import Link from 'next/link';
 import {
   AlertTriangle,
+  Bank,
   CheckCircle,
   Clock,
   InfoCircle,
@@ -58,9 +59,9 @@ import { auditPortfolioXRay } from '@/lib/verification/portfolioAuditor';
 import type { CorrelationMatrixResult } from '@/types/finance';
 import type { FundHoldingsDocument, HoldingsManifest } from '@/types/holdings';
 import type { MfNavSeriesResponse, MfSchemeSummary } from '@/types/mf';
-import type { PortfolioHoldingItem } from '@/types/portfolio';
+import type { EncryptedVaultPayload, PortfolioHoldingItem } from '@/types/portfolio';
 
-type ActiveTab = 'holdings' | 'overlap' | 'allocation' | 'correlation' | 'audit';
+type ActiveTab = 'holdings' | 'overlap' | 'allocation' | 'debt' | 'correlation' | 'audit';
 type InputTab = 'cas' | 'manual' | 'import';
 
 const AMC_BRAND_ALIASES: ReadonlyArray<readonly [RegExp, string]> = [
@@ -140,6 +141,58 @@ function resolveHoldingAmcSlug(
   return directSlug;
 }
 
+const MANUAL_DISCLOSURE_PREFIX = 'Manual Client Disclosure';
+
+function isManualClientDisclosure(doc: FundHoldingsDocument): boolean {
+  return typeof doc.sourceLabel === 'string' && doc.sourceLabel.startsWith(MANUAL_DISCLOSURE_PREFIX);
+}
+
+function sanitizeRestoredDisclosures(docs: unknown): FundHoldingsDocument[] {
+  if (!Array.isArray(docs)) return [];
+  return docs.filter(
+    (d): d is FundHoldingsDocument =>
+      Boolean(
+        d &&
+          typeof d === 'object' &&
+          typeof (d as FundHoldingsDocument).schemeCode === 'number' &&
+          Array.isArray((d as FundHoldingsDocument).holdings),
+      ),
+  );
+}
+
+function isQuotaExceededError(err: unknown): boolean {
+  if (!err || typeof err !== 'object') return false;
+  const e = err as { name?: string; code?: number };
+  return (
+    e.name === 'QuotaExceededError' ||
+    e.name === 'NS_ERROR_DOM_QUOTA_REACHED' ||
+    e.code === 22 ||
+    e.code === 1014
+  );
+}
+
+function getHoldingDisclosureCode(item: PortfolioHoldingItem): number {
+  return (
+    item.schemeCode ??
+    9_000_000 +
+      Math.abs(Array.from(item.id).reduce((acc, ch) => (acc * 31 + ch.charCodeAt(0)) | 0, 7))
+  );
+}
+
+function pruneDisclosuresForHoldings(
+  docs: FundHoldingsDocument[],
+  nextHoldings: PortfolioHoldingItem[],
+): FundHoldingsDocument[] {
+  if (nextHoldings.length === 0) return [];
+  return docs.filter((doc) =>
+    nextHoldings.some(
+      (h) =>
+        matchHoldingToDisclosure(h, [doc]) !== null ||
+        getHoldingDisclosureCode(h) === doc.schemeCode,
+    ),
+  );
+}
+
 const SAMPLE_PORTFOLIO: PortfolioHoldingItem[] = [
   {
     id: 'sample-122639',
@@ -206,15 +259,11 @@ export function PortfolioXRayWorkspace() {
 
   // Vault / security state
   const [sessionPin, setSessionPin] = useState('');
-  const sessionPinRef = useRef('');
+  const appliedPinRef = useRef('');
+  const [isVaultPinProtected, setIsVaultPinProtected] = useState(false);
   const [vaultLocked, setVaultLocked] = useState(false);
   const [unlockPinInput, setUnlockPinInput] = useState('');
   const [remainingMs, setRemainingMs] = useState<number>(0);
-
-  const updateSessionPin = useCallback((nextPin: string) => {
-    sessionPinRef.current = nextPin;
-    setSessionPin(nextPin);
-  }, []);
 
   // Input tabs & forms
   const [inputTab, setInputTab] = useState<InputTab>('cas');
@@ -239,8 +288,13 @@ export function PortfolioXRayWorkspace() {
   const [manifest, setManifest] = useState<HoldingsManifest | null>(null);
   const [manifestReady, setManifestReady] = useState(false);
   const [disclosureDocs, setDisclosureDocs] = useState<FundHoldingsDocument[]>([]);
+  const disclosureDocsRef = useRef<FundHoldingsDocument[]>([]);
   const [manualUploadHoldingId, setManualUploadHoldingId] = useState<string | null>(null);
   const [selectedOverlapPairIdx, setSelectedOverlapPairIdx] = useState(0);
+
+  useEffect(() => {
+    disclosureDocsRef.current = disclosureDocs;
+  }, [disclosureDocs]);
 
   // Live Correlation matrix state
   const [correlation, setCorrelation] = useState<CorrelationMatrixResult | null>(null);
@@ -253,24 +307,63 @@ export function PortfolioXRayWorkspace() {
       nextInvestor: string | null,
       nextPeriod: string | null,
       pinOverride?: string,
+      docsOverride?: FundHoldingsDocument[],
     ) => {
       if (nextHoldings.length === 0) {
         purgeVault();
+        appliedPinRef.current = '';
+        setIsVaultPinProtected(false);
         setRemainingMs(0);
         return;
       }
-      try {
-        await encryptVaultData(
-          {
-            holdings: nextHoldings,
-            investorName: nextInvestor,
-            statementPeriod: nextPeriod,
-          },
-          pinOverride ?? sessionPinRef.current,
-        );
+      const effectivePin = (pinOverride !== undefined ? pinOverride : appliedPinRef.current).trim();
+      const docsToPersist = docsOverride ?? disclosureDocsRef.current;
+      const basePayload: EncryptedVaultPayload = {
+        holdings: nextHoldings,
+        investorName: nextInvestor,
+        statementPeriod: nextPeriod,
+      };
+      const markVaultPersisted = () => {
+        appliedPinRef.current = effectivePin;
+        setIsVaultPinProtected(effectivePin.length > 0);
         setRemainingMs(getVaultRemainingMs());
         setVaultLocked(false);
+      };
+      try {
+        await encryptVaultData(
+          docsToPersist.length > 0
+            ? { ...basePayload, disclosureDocs: docsToPersist }
+            : basePayload,
+          effectivePin,
+        );
+        markVaultPersisted();
       } catch (err) {
+        if (isQuotaExceededError(err) && docsToPersist.length > 0) {
+          const manualOnlyDocs = docsToPersist.filter(isManualClientDisclosure);
+          if (manualOnlyDocs.length > 0 && manualOnlyDocs.length < docsToPersist.length) {
+            try {
+              await encryptVaultData(
+                { ...basePayload, disclosureDocs: manualOnlyDocs },
+                effectivePin,
+              );
+              markVaultPersisted();
+              return;
+            } catch (manualErr) {
+              if (!isQuotaExceededError(manualErr)) {
+                console.warn('Vault encryption skipped:', manualErr);
+                return;
+              }
+            }
+          }
+          try {
+            await encryptVaultData(basePayload, effectivePin);
+            markVaultPersisted();
+            return;
+          } catch (fallbackErr) {
+            console.warn('Vault encryption skipped:', fallbackErr);
+            return;
+          }
+        }
         console.warn('Vault encryption skipped:', err);
       }
     },
@@ -283,26 +376,30 @@ export function PortfolioXRayWorkspace() {
     if (meta) {
       if (meta.pinProtected) {
         Promise.resolve().then(() => {
+          setIsVaultPinProtected(true);
           setVaultLocked(true);
           setRemainingMs(getVaultRemainingMs());
         });
       } else if (!hasActiveEphemeralKey()) {
         purgeVault();
+        appliedPinRef.current = '';
         Promise.resolve().then(() => {
+          setIsVaultPinProtected(false);
           setStatusMsg(
             'Unpinned memory-key session cleared on reload. Set a 4–6 digit Session Lock PIN to persist encrypted data across refreshes.',
           );
         });
       } else {
-        decryptVaultData<{
-          holdings: PortfolioHoldingItem[];
-          investorName: string | null;
-          statementPeriod: string | null;
-        }>().then((restored) => {
+        decryptVaultData<EncryptedVaultPayload>().then((restored) => {
           if (restored?.holdings?.length) {
+            const restoredDocs = sanitizeRestoredDisclosures(restored.disclosureDocs);
+            disclosureDocsRef.current = restoredDocs;
+            appliedPinRef.current = '';
+            setIsVaultPinProtected(false);
             setHoldings(restored.holdings);
             setInvestorName(restored.investorName ?? null);
             setStatementPeriod(restored.statementPeriod ?? null);
+            setDisclosureDocs(restoredDocs);
             setRemainingMs(getVaultRemainingMs());
             setStatusMsg('Restored encrypted portfolio from active tab session.');
           }
@@ -312,10 +409,18 @@ export function PortfolioXRayWorkspace() {
 
     const stopTimer = startIdleTimer(
       () => {
+        disclosureDocsRef.current = [];
+        appliedPinRef.current = '';
+        setIsVaultPinProtected(false);
         setHoldings([]);
         setInvestorName(null);
         setStatementPeriod(null);
+        setDisclosureDocs([]);
+        setManualUploadHoldingId(null);
+        setWarnings([]);
+        setCorrelation(null);
         setVaultLocked(false);
+        setSessionPin('');
         setRemainingMs(0);
         setStatusMsg('Session automatically purged after 6 hours of inactivity.');
       },
@@ -347,7 +452,10 @@ export function PortfolioXRayWorkspace() {
             (c): c is number =>
               typeof c === 'number' &&
               c > 0 &&
-              (!hasIndex || Boolean(manifest?.schemeIndex[String(c)])),
+              (!hasIndex || Boolean(manifest?.schemeIndex[String(c)])) &&
+              !disclosureDocsRef.current.some(
+                (d) => d.schemeCode === c && isManualClientDisclosure(d),
+              ),
           ),
       ),
     );
@@ -372,8 +480,14 @@ export function PortfolioXRayWorkspace() {
         setDisclosureDocs((prev) => {
           const map = new Map<number, FundHoldingsDocument>();
           for (const d of prev) map.set(d.schemeCode, d);
-          for (const d of valid) map.set(d.schemeCode, d);
-          return Array.from(map.values());
+          for (const d of valid) {
+            const existing = map.get(d.schemeCode);
+            if (existing && isManualClientDisclosure(existing)) continue;
+            map.set(d.schemeCode, d);
+          }
+          const next = Array.from(map.values());
+          disclosureDocsRef.current = next;
+          return next;
         });
       }
     });
@@ -385,19 +499,34 @@ export function PortfolioXRayWorkspace() {
 
   async function handleUnlockVault() {
     setErrorMsg('');
-    const restored = await decryptVaultData<{
-      holdings: PortfolioHoldingItem[];
-      investorName: string | null;
-      statementPeriod: string | null;
-    }>(unlockPinInput);
+    const cleanUnlockPin = unlockPinInput.trim();
+    const restored = await decryptVaultData<EncryptedVaultPayload>(cleanUnlockPin);
     if (!restored) {
+      if (!readVaultEnvelopeMeta()) {
+        appliedPinRef.current = '';
+        setIsVaultPinProtected(false);
+        setVaultLocked(false);
+        setSessionPin('');
+        setUnlockPinInput('');
+        setRemainingMs(0);
+        setStatusMsg('');
+        setErrorMsg('Vault session expired after 6 hours and was purged.');
+        return;
+      }
       setErrorMsg('Incorrect Session Lock PIN or vault expired.');
       return;
     }
+    const restoredDocs = sanitizeRestoredDisclosures(restored.disclosureDocs);
+    disclosureDocsRef.current = restoredDocs;
     setHoldings(restored.holdings ?? []);
     setInvestorName(restored.investorName ?? null);
     setStatementPeriod(restored.statementPeriod ?? null);
-    updateSessionPin(unlockPinInput);
+    setDisclosureDocs(restoredDocs);
+    const meta = readVaultEnvelopeMeta();
+    const pinActive = Boolean(meta?.pinProtected && cleanUnlockPin.length >= 4);
+    appliedPinRef.current = pinActive ? cleanUnlockPin : '';
+    setIsVaultPinProtected(pinActive);
+    setSessionPin(pinActive ? cleanUnlockPin : '');
     setUnlockPinInput('');
     setVaultLocked(false);
     setRemainingMs(getVaultRemainingMs());
@@ -412,7 +541,13 @@ export function PortfolioXRayWorkspace() {
       return;
     }
     if (holdings.length > 0) {
-      await persistToVault(holdings, investorName, statementPeriod, clean);
+      await persistToVault(
+        holdings,
+        investorName,
+        statementPeriod,
+        clean,
+        disclosureDocsRef.current,
+      );
       setStatusMsg(
         clean.length > 0
           ? 'Portfolio re-encrypted in sessionStorage with PBKDF2 Session Lock PIN.'
@@ -422,25 +557,36 @@ export function PortfolioXRayWorkspace() {
   }
 
   function handleLockVaultNow() {
-    if (!sessionPinRef.current.trim()) return;
+    const meta = readVaultEnvelopeMeta();
+    if (!isVaultPinProtected || !appliedPinRef.current.trim() || !meta?.pinProtected) return;
+    disclosureDocsRef.current = [];
     setHoldings([]);
     setInvestorName(null);
     setStatementPeriod(null);
+    setDisclosureDocs([]);
+    setManualUploadHoldingId(null);
     setCorrelation(null);
-    updateSessionPin('');
+    appliedPinRef.current = '';
+    setIsVaultPinProtected(false);
+    setSessionPin('');
     setVaultLocked(true);
     setStatusMsg('Session vault locked. Enter your PIN to decrypt.');
   }
 
   function handlePurgeNow() {
     purgeVault();
+    disclosureDocsRef.current = [];
+    appliedPinRef.current = '';
+    setIsVaultPinProtected(false);
     setHoldings([]);
     setInvestorName(null);
     setStatementPeriod(null);
+    setDisclosureDocs([]);
+    setManualUploadHoldingId(null);
     setWarnings([]);
     setCorrelation(null);
     setVaultLocked(false);
-    updateSessionPin('');
+    setSessionPin('');
     setRemainingMs(0);
     setStatusMsg('All encrypted session holdings and in-memory portfolio state purged.');
   }
@@ -448,6 +594,11 @@ export function PortfolioXRayWorkspace() {
   async function handleParseCas() {
     if (!casFile) {
       setErrorMsg('Select a CAMS / KFintech CAS PDF file first.');
+      return;
+    }
+    const cleanCasPin = sessionPin.trim();
+    if (cleanCasPin.length > 0 && cleanCasPin.length < 4) {
+      setErrorMsg('Session Lock PIN must be 4–6 digits (or leave blank for memory-only key mode).');
       return;
     }
     setParsingCas(true);
@@ -466,11 +617,21 @@ export function PortfolioXRayWorkspace() {
       const parsed = await parseCasPdf(buf, casPassword, (p) => setCasProgress(p));
       setWarnings(parsed.warnings);
       if (parsed.holdings.length > 0) {
+        const nextDocs = pruneDisclosuresForHoldings(disclosureDocsRef.current, parsed.holdings);
+        disclosureDocsRef.current = nextDocs;
         // Encrypt and persist to sessionStorage BEFORE updating investor UI state so DOM + vault stay atomic
-        await persistToVault(parsed.holdings, parsed.investorName, parsed.statementPeriod);
+        await persistToVault(
+          parsed.holdings,
+          parsed.investorName,
+          parsed.statementPeriod,
+          cleanCasPin.length >= 4 ? cleanCasPin : undefined,
+          nextDocs,
+        );
         setHoldings(parsed.holdings);
         setInvestorName(parsed.investorName);
         setStatementPeriod(parsed.statementPeriod);
+        setDisclosureDocs(nextDocs);
+        setManualUploadHoldingId(null);
         setStatusMsg(
           `Parsed ${parsed.holdings.length} active holding(s) locally inside browser AES-GCM vault.`,
         );
@@ -513,23 +674,45 @@ export function PortfolioXRayWorkspace() {
     setHoldings(next);
     setActiveScheme(manualScheme);
     setManualScheme(null);
-    await persistToVault(next, investorName, statementPeriod);
+    await persistToVault(
+      next,
+      investorName,
+      statementPeriod,
+      undefined,
+      disclosureDocsRef.current,
+    );
     setStatusMsg(`Added ${item.schemeName} to encrypted session.`);
   }
 
   async function handleRemoveHolding(id: string) {
     const next = holdings.filter((h) => h.id !== id);
+    const nextDocs = pruneDisclosuresForHoldings(disclosureDocsRef.current, next);
+    disclosureDocsRef.current = nextDocs;
     setHoldings(next);
-    await persistToVault(next, investorName, statementPeriod);
+    setDisclosureDocs(nextDocs);
+    if (next.length === 0 || manualUploadHoldingId === id) {
+      setManualUploadHoldingId(null);
+    }
+    await persistToVault(next, investorName, statementPeriod, undefined, nextDocs);
   }
 
   async function handleLoadSample() {
     setErrorMsg('');
     setWarnings([]);
+    const nextDocs = pruneDisclosuresForHoldings(disclosureDocsRef.current, SAMPLE_PORTFOLIO);
+    disclosureDocsRef.current = nextDocs;
     setHoldings(SAMPLE_PORTFOLIO);
     setInvestorName('Sample Portfolio');
     setStatementPeriod('Baseline SEBI Snapshot');
-    await persistToVault(SAMPLE_PORTFOLIO, 'Sample Portfolio', 'Baseline SEBI Snapshot');
+    setDisclosureDocs(nextDocs);
+    setManualUploadHoldingId(null);
+    await persistToVault(
+      SAMPLE_PORTFOLIO,
+      'Sample Portfolio',
+      'Baseline SEBI Snapshot',
+      undefined,
+      nextDocs,
+    );
     setStatusMsg('Loaded 3-fund sample portfolio into AES-GCM encrypted sessionStorage.');
   }
 
@@ -545,11 +728,21 @@ export function PortfolioXRayWorkspace() {
       const parsed = trimmed.startsWith('{') || trimmed.startsWith('[')
         ? parsePortfolioJson(trimmed)
         : parsePortfolioCsv(trimmed);
+      const nextDocs = pruneDisclosuresForHoldings(disclosureDocsRef.current, parsed.holdings);
+      disclosureDocsRef.current = nextDocs;
       setHoldings(parsed.holdings);
       setInvestorName(parsed.investorName);
       setStatementPeriod(parsed.statementPeriod);
+      setDisclosureDocs(nextDocs);
+      setManualUploadHoldingId(null);
       setWarnings(parsed.warnings);
-      await persistToVault(parsed.holdings, parsed.investorName, parsed.statementPeriod);
+      await persistToVault(
+        parsed.holdings,
+        parsed.investorName,
+        parsed.statementPeriod,
+        undefined,
+        nextDocs,
+      );
       setStatusMsg(`Imported ${parsed.holdings.length} holding(s) cleanly.`);
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Failed to parse import payload.');
@@ -569,6 +762,11 @@ export function PortfolioXRayWorkspace() {
     holding: PortfolioHoldingItem,
   ) {
     const file = e.target.files?.[0];
+    try {
+      if (e.target) e.target.value = '';
+    } catch {
+      // ignore read-only synthetic targets
+    }
     if (!file) return;
     setErrorMsg('');
     try {
@@ -584,12 +782,7 @@ export function PortfolioXRayWorkspace() {
         return;
       }
 
-      const fallbackSchemeCode = (item: PortfolioHoldingItem) =>
-        item.schemeCode ??
-        9_000_000 +
-          Math.abs(
-            Array.from(item.id).reduce((acc, ch) => (acc * 31 + ch.charCodeAt(0)) | 0, 7),
-          );
+      const fallbackSchemeCode = getHoldingDisclosureCode;
 
       const amcIdHint =
         resolveHoldingAmcSlug(holding, manifest) || 'custom-upload';
@@ -649,12 +842,13 @@ export function PortfolioXRayWorkspace() {
         });
       }
 
-      setDisclosureDocs((prev) => {
-        const nextMap = new Map(prev.map((d) => [d.schemeCode, d]));
-        for (const doc of newDocs) nextMap.set(doc.schemeCode, doc);
-        return Array.from(nextMap.values());
-      });
+      const nextMap = new Map(disclosureDocsRef.current.map((d) => [d.schemeCode, d]));
+      for (const doc of newDocs) nextMap.set(doc.schemeCode, doc);
+      const nextDocs = Array.from(nextMap.values());
+      disclosureDocsRef.current = nextDocs;
+      setDisclosureDocs(nextDocs);
       setManualUploadHoldingId(null);
+      await persistToVault(holdings, investorName, statementPeriod, undefined, nextDocs);
       setStatusMsg(
         newDocs.length > 1
           ? `Verified & mapped ${newDocs.length} schemes from ${file.name}.`
@@ -750,7 +944,7 @@ export function PortfolioXRayWorkspace() {
             </span>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            {holdings.length > 0 && sessionPin.trim().length >= 4 && (
+            {holdings.length > 0 && isVaultPinProtected && (
               <button
                 type="button"
                 onClick={handleLockVaultNow}
@@ -859,7 +1053,7 @@ export function PortfolioXRayWorkspace() {
             casPassword={casPassword}
             onChangePassword={setCasPassword}
             sessionPin={sessionPin}
-            onChangeSessionPin={updateSessionPin}
+            onChangeSessionPin={setSessionPin}
             parsingCas={parsingCas}
             casProgress={casProgress}
             hasLoadedHoldings={holdings.length > 0}
@@ -969,7 +1163,7 @@ export function PortfolioXRayWorkspace() {
                 type="password"
                 maxLength={6}
                 value={sessionPin}
-                onChange={(e) => updateSessionPin(e.target.value)}
+                onChange={(e) => setSessionPin(e.target.value)}
                 placeholder="Protect manual/sample session"
                 className="artha-input text-xs"
               />
@@ -1076,6 +1270,7 @@ export function PortfolioXRayWorkspace() {
                   { id: 'holdings', label: 'Holdings & Plans' },
                   { id: 'overlap', label: 'Stock Overlap' },
                   { id: 'allocation', label: 'Market-Cap & Sectors' },
+                  { id: 'debt', label: 'Debt & Credit Quality' },
                   { id: 'correlation', label: 'Live NAV Correlation' },
                   { id: 'audit', label: `Local Audit (${auditFindings.length})` },
                 ] as const
@@ -1088,7 +1283,8 @@ export function PortfolioXRayWorkspace() {
                   onClick={() => setActiveTab(tab.id)}
                   className={`artha-chip text-xs ${activeTab === tab.id ? 'active' : ''}`}
                 >
-                  {tab.label}
+                  {tab.id === 'debt' && <Reicon icon={Bank} size={15} />}
+                  <span>{tab.label}</span>
                 </button>
               ))}
             </div>
@@ -1361,29 +1557,262 @@ export function PortfolioXRayWorkspace() {
 
           {/* TAB 3: Market Cap & Sector Breakup */}
           {activeTab === 'allocation' && (
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              <BlueprintChartFrame
-                title="Market-Cap & Asset Breakup (%)"
-                chartType="bar"
-                yAxisFormat="pct"
-                csvFilename="arthadvisor-market-cap.csv"
-                data={breakdown.marketCapSplit.map((m) => ({
-                  label: m.label,
-                  weightPct: m.weightPct,
-                }))}
-                series={[{ key: 'weightPct', name: 'Share (%)', color: 'var(--ad-blue)' }]}
-              />
-              <BlueprintChartFrame
-                title="Sector Allocation (%)"
-                chartType="bar"
-                yAxisFormat="pct"
-                csvFilename="arthadvisor-sectors.csv"
-                data={breakdown.sectorSplit.slice(0, 10).map((s) => ({
-                  label: s.sector.slice(0, 18),
-                  weightPct: s.weightPct,
-                }))}
-                series={[{ key: 'weightPct', name: 'Share (%)', color: 'var(--ad-ink)' }]}
-              />
+            <div className="space-y-6">
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <BlueprintChartFrame
+                  title="Market-Cap & Asset Breakup (%)"
+                  chartType="bar"
+                  yAxisFormat="pct"
+                  csvFilename="arthadvisor-market-cap.csv"
+                  data={breakdown.marketCapSplit.map((m) => ({
+                    label: m.label,
+                    weightPct: m.weightPct,
+                  }))}
+                  series={[{ key: 'weightPct', name: 'Share (%)', color: 'var(--ad-blue)' }]}
+                />
+                <BlueprintChartFrame
+                  title="Sector Allocation (%)"
+                  chartType="bar"
+                  yAxisFormat="pct"
+                  csvFilename="arthadvisor-sectors.csv"
+                  data={breakdown.sectorSplit.slice(0, 10).map((s) => ({
+                    label: s.sector.slice(0, 18),
+                    weightPct: s.weightPct,
+                  }))}
+                  series={[{ key: 'weightPct', name: 'Share (%)', color: 'var(--ad-ink)' }]}
+                />
+              </div>
+
+              {breakdown.debtXRay.debtSleeveValue > 0 && (
+                <div className="artha-sheet flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div>
+                    <p className="artha-eyebrow flex items-center gap-1.5">
+                      <Reicon icon={Bank} size={14} />
+                      <span>FIXED-INCOME &amp; MONEY-MARKET SLEEVE</span>
+                    </p>
+                    <p className="text-sm font-medium mt-1">
+                      {formatInr(breakdown.debtXRay.debtSleeveValue)} (
+                      {breakdown.debtXRay.debtSleevePctOfPortfolio.toFixed(1)}% of mapped portfolio)
+                    </p>
+                    <p className="artha-mono text-xs text-[var(--ad-graphite)] mt-0.5">
+                      High-Grade (Sov/AAA/A1+/Cash): {breakdown.debtXRay.highGradePctOfDebt.toFixed(1)}% · AA+:{' '}
+                      {breakdown.debtXRay.aaPlusPctOfDebt.toFixed(1)}% · CP/CD/TREPS:{' '}
+                      {breakdown.debtXRay.cpWeightPctOfDebt.toFixed(1)}% /{' '}
+                      {breakdown.debtXRay.cdWeightPctOfDebt.toFixed(1)}% /{' '}
+                      {breakdown.debtXRay.trepsCashWeightPctOfDebt.toFixed(1)}%
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('debt')}
+                    className="artha-btn-outline text-xs shrink-0"
+                  >
+                    <Reicon icon={Bank} size={14} />
+                    Inspect Debt &amp; Credit Quality
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* TAB 4: Debt & Credit Quality X-Ray */}
+          {activeTab === 'debt' && (
+            <div className="space-y-6">
+              {breakdown.debtXRay.debtSleeveValue <= 0 ? (
+                <div className="artha-sheet text-sm text-[var(--ad-graphite)] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div>
+                    <p className="artha-eyebrow flex items-center gap-1.5 mb-1">
+                      <Reicon icon={Bank} size={14} />
+                      <span>DEBT &amp; CREDIT QUALITY X-RAY</span>
+                    </p>
+                    <p>
+                      No fixed-income, sovereign, or money-market holdings are mapped in the current
+                      disclosures. Add a Debt, Liquid, or Hybrid scheme or upload an AMC disclosure
+                      file in Holdings &amp; Plans to inspect Sovereign, AAA, AA+, and CP/CD/TREPS
+                      concentrations.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('holdings')}
+                    className="artha-btn-outline text-xs shrink-0"
+                  >
+                    Back to Holdings &amp; Plans
+                  </button>
+                </div>
+              ) : (
+                <>
+                  {/* 4-Card Fixed-Income Summary Strip */}
+                  <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div className="artha-sheet">
+                      <p className="artha-eyebrow">DEBT &amp; CASH SLEEVE</p>
+                      <p className="artha-num text-2xl font-semibold text-[var(--ad-blue)] mt-1">
+                        {formatInr(breakdown.debtXRay.debtSleeveValue)}
+                      </p>
+                      <p className="artha-mono text-[11px] text-[var(--ad-muted)] mt-1">
+                        {breakdown.debtXRay.debtSleevePctOfPortfolio.toFixed(1)}% of mapped ·{' '}
+                        {breakdown.debtXRay.mappedDebtFundCount} fund(s)
+                      </p>
+                    </div>
+                    <div className="artha-sheet">
+                      <p className="artha-eyebrow">SOVEREIGN + AAA + A1+ + CASH</p>
+                      <p className="artha-num text-2xl font-semibold text-[var(--ad-positive)] mt-1">
+                        {breakdown.debtXRay.highGradePctOfDebt.toFixed(1)}%
+                      </p>
+                      <p className="artha-mono text-[11px] text-[var(--ad-muted)] mt-1">
+                        Sovereign G-Sec/SDL/T-Bill: {breakdown.debtXRay.sovereignWeightPctOfDebt.toFixed(1)}%
+                      </p>
+                    </div>
+                    <div className="artha-sheet">
+                      <p className="artha-eyebrow">AA+ / SUB-AA+ &amp; UNRATED</p>
+                      <p
+                        className={`artha-num text-2xl font-semibold mt-1 ${
+                          breakdown.debtXRay.belowAaPlusPctOfDebt >= 20
+                            ? 'text-[var(--ad-warning)]'
+                            : 'text-[var(--ad-ink)]'
+                        }`}
+                      >
+                        {breakdown.debtXRay.aaPlusPctOfDebt.toFixed(1)}% AA+
+                      </p>
+                      <p className="artha-mono text-[11px] text-[var(--ad-muted)] mt-1">
+                        AA &amp; Below / Unrated: {breakdown.debtXRay.belowAaPlusPctOfDebt.toFixed(1)}%
+                      </p>
+                    </div>
+                    <div className="artha-sheet">
+                      <p className="artha-eyebrow">CP / CD / TREPS CONCENTRATION</p>
+                      <p className="artha-num text-lg font-semibold mt-1">
+                        CP {breakdown.debtXRay.cpWeightPctOfDebt.toFixed(1)}% · CD{' '}
+                        {breakdown.debtXRay.cdWeightPctOfDebt.toFixed(1)}%
+                      </p>
+                      <p className="artha-mono text-[11px] text-[var(--ad-muted)] mt-1">
+                        TREPS / Repo / Cash: {breakdown.debtXRay.trepsCashWeightPctOfDebt.toFixed(1)}%
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* 2-Column Charts: Credit Quality Tiers & Instrument Concentration */}
+                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <BlueprintChartFrame
+                      title="Credit Quality Tiers (% of Debt Sleeve)"
+                      chartType="bar"
+                      yAxisFormat="pct"
+                      csvFilename="arthadvisor-debt-credit-quality.csv"
+                      data={breakdown.debtXRay.creditQualitySplit.map((c) => ({
+                        label: c.tier,
+                        debtPct: c.weightPctOfDebt,
+                        portfolioPct: c.weightPctOfPortfolio,
+                      }))}
+                      series={[
+                        { key: 'debtPct', name: '% of Debt Sleeve', color: 'var(--ad-blue)' },
+                        { key: 'portfolioPct', name: '% of Portfolio', color: 'var(--ad-positive)' },
+                      ]}
+                    />
+                    <BlueprintChartFrame
+                      title="Debt Instrument Concentration (% of Debt Sleeve)"
+                      chartType="bar"
+                      yAxisFormat="pct"
+                      csvFilename="arthadvisor-debt-instruments.csv"
+                      data={breakdown.debtXRay.instrumentSplit.map((i) => ({
+                        label: i.instrumentType,
+                        debtPct: i.weightPctOfDebt,
+                      }))}
+                      series={[{ key: 'debtPct', name: '% of Debt Sleeve', color: 'var(--ad-ink)' }]}
+                    />
+                  </div>
+
+                  {/* Top Fixed-Income & Money-Market Instruments Table */}
+                  <div className="artha-sheet">
+                    <div className="flex items-center justify-between mb-4 flex-wrap gap-2">
+                      <div>
+                        <p className="artha-eyebrow flex items-center gap-1.5">
+                          <Reicon icon={Bank} size={14} />
+                          <span>UNDERLYING FIXED-INCOME EXPOSURES</span>
+                        </p>
+                        <h2 className="font-medium text-base">
+                          Top Fixed-Income &amp; Money-Market Instruments
+                        </h2>
+                      </div>
+                      <CsvExportButton
+                        filename="arthadvisor-debt-holdings.csv"
+                        rows={breakdown.debtXRay.topDebtHoldings.map((d) => ({
+                          isin: d.isin,
+                          instrumentName: d.instrumentName,
+                          instrumentType: d.instrumentType,
+                          creditTier: d.creditTier,
+                          rawRating: d.rawRating,
+                          fundCount: d.fundCount,
+                          debtWeightPct: d.debtWeightPct,
+                          portfolioWeightPct: d.portfolioWeightPct,
+                          exposureInr: d.exposureInr,
+                        }))}
+                      />
+                    </div>
+                    <div className="artha-table-scroll">
+                      <table className="w-full text-xs">
+                        <thead>
+                          <tr className="border-b border-[var(--ad-rule)]">
+                            <th className="text-left py-2 pr-3 artha-eyebrow">Instrument / ISIN</th>
+                            <th className="text-left py-2 pr-3 artha-eyebrow">Type</th>
+                            <th className="text-left py-2 pr-3 artha-eyebrow">Rating Tier</th>
+                            <th className="text-left py-2 pr-3 artha-eyebrow">Raw Rating</th>
+                            <th className="text-right py-2 pr-3 artha-eyebrow">Funds</th>
+                            <th className="text-right py-2 pr-3 artha-eyebrow">Debt %</th>
+                            <th className="text-right py-2 pr-3 artha-eyebrow">Portfolio %</th>
+                            <th className="text-right py-2 artha-eyebrow">Exposure (₹)</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {breakdown.debtXRay.topDebtHoldings.slice(0, 30).map((item) => {
+                            const tierBadgeClass =
+                              item.creditTier === 'AA & Below / Unrated'
+                                ? 'bg-[var(--ad-warning-soft)] text-[var(--ad-warning)] border-[var(--ad-warning)]/25'
+                                : item.creditTier === 'AA+' ||
+                                    item.creditTier === 'CDMDF / Debt FoF Units'
+                                  ? ''
+                                  : 'bg-[var(--ad-positive-soft)] text-[var(--ad-positive)] border-[var(--ad-positive)]/25';
+                            return (
+                              <tr
+                                key={`${item.isin}-${item.instrumentName}`}
+                                className="border-b border-[var(--ad-rule)]/50"
+                              >
+                                <td className="py-2 pr-3">
+                                  <span className="font-medium text-[var(--ad-ink)]">
+                                    {item.instrumentName}
+                                  </span>{' '}
+                                  <span className="artha-mono text-[10px] text-[var(--ad-muted)]">
+                                    {item.isin}
+                                  </span>
+                                </td>
+                                <td className="py-2 pr-3 text-[var(--ad-graphite)]">
+                                  {item.instrumentType}
+                                </td>
+                                <td className="py-2 pr-3">
+                                  <span className={`artha-pill text-[10px] ${tierBadgeClass}`}>
+                                    {item.creditTier}
+                                  </span>
+                                </td>
+                                <td className="py-2 pr-3 artha-mono text-[var(--ad-graphite)]">
+                                  {item.rawRating}
+                                </td>
+                                <td className="py-2 pr-3 text-right artha-num">{item.fundCount}</td>
+                                <td className="py-2 pr-3 text-right artha-num font-semibold text-[var(--ad-blue)]">
+                                  {item.debtWeightPct.toFixed(2)}%
+                                </td>
+                                <td className="py-2 pr-3 text-right artha-num">
+                                  {item.portfolioWeightPct.toFixed(2)}%
+                                </td>
+                                <td className="py-2 text-right artha-num font-medium">
+                                  {formatInr(item.exposureInr)}
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                </>
+              )}
             </div>
           )}
 
@@ -1522,6 +1951,41 @@ export function PortfolioXRayWorkspace() {
                 {holdings.length} schemes · Total Valuation {formatInr(totalValue)} · Net Return {totalCost > 0 ? `${(((totalValue - totalCost) / totalCost) * 100).toFixed(2)}%` : '—'}
               </p>
             </div>
+
+            {breakdown.debtXRay.debtSleeveValue > 0 && (
+              <div>
+                <h3 className="text-sm font-medium mb-2">
+                  Debt &amp; Credit-Quality Summary ({formatInr(breakdown.debtXRay.debtSleeveValue)} ·{' '}
+                  {breakdown.debtXRay.debtSleevePctOfPortfolio.toFixed(1)}% of mapped portfolio)
+                </h3>
+                <table className="w-full text-xs">
+                  <thead>
+                    <tr className="border-b border-[var(--ad-rule)]">
+                      <th className="text-left py-1.5 pr-3 artha-eyebrow">Credit Tier</th>
+                      <th className="text-right py-1.5 pr-3 artha-eyebrow">% of Debt Sleeve</th>
+                      <th className="text-right py-1.5 pr-3 artha-eyebrow">% of Portfolio</th>
+                      <th className="text-right py-1.5 artha-eyebrow">Exposure (₹)</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {breakdown.debtXRay.creditQualitySplit.map((row) => (
+                      <tr key={row.tier} className="border-b border-[var(--ad-rule)]/50">
+                        <td className="py-1.5 pr-3 font-medium">{row.tier}</td>
+                        <td className="py-1.5 pr-3 text-right artha-num">
+                          {row.weightPctOfDebt.toFixed(2)}%
+                        </td>
+                        <td className="py-1.5 pr-3 text-right artha-num">
+                          {row.weightPctOfPortfolio.toFixed(2)}%
+                        </td>
+                        <td className="py-1.5 text-right artha-num">
+                          {formatInr(row.valueInr)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
 
             {activeTab !== 'audit' && auditFindings.length > 0 && (
               <div>

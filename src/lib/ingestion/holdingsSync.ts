@@ -9,6 +9,7 @@ import {
   ADVISORKHOJ_LABEL_BY_SLUG,
   discoverAssetsFromHtml,
   discoverViaAdvisorKhoj,
+  discoverViaJsonApi,
   discoverWithPlaywrightBrowser,
   FETCH_HEADERS,
   type BrowserHtmlFetcher,
@@ -336,10 +337,16 @@ function groupAssetsByCycle(assets: DiscoveredDisclosureAsset[]): DiscoveredDisc
     .sort()
     .reverse();
 
-  return distinctYms.slice(0, 4).map((ym) => {
+  const cycles = distinctYms.slice(0, 4).map((ym) => {
     const group = assets.filter((a) => a.yearMonth === ym);
     return group.slice(0, 140);
   });
+
+  const undated = assets.filter((a) => a.yearMonth === null);
+  if (undated.length > 0) {
+    cycles.push(undated.slice(0, 15));
+  }
+  return cycles;
 }
 
 export async function syncHoldings(
@@ -432,11 +439,15 @@ export async function syncHoldings(
       { schemeInfo: AmfiSchemeCandidate; canonicalCode: number }
     >();
 
-    // Track whether any existing on-disk file was already a live sync and its latest disclosure date
+    // Track whether any existing on-disk file was already a live sync and its latest valid disclosure date
     const priorLiveDates = existingSchemes
       .filter((s) => !s.sourceLabel.startsWith('Bundled SEBI Monthly Disclosure Baseline'))
       .map((s) => s.disclosureDate)
-      .filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d))
+      .filter((d) => {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return false;
+        const yr = Number.parseInt(d.slice(0, 4), 10);
+        return yr >= 2000 && yr <= currentYear;
+      })
       .sort();
     const hadPriorSyncedSchemes = priorLiveDates.length > 0;
     const cachedLiveDate = priorLiveDates.at(-1) ?? null;
@@ -457,6 +468,7 @@ export async function syncHoldings(
     let liveTierUsed: 'tier1a' | 'tier1b' | 'tier2' | null = null;
     let blockedByAntiBot = false;
     let liveAcceptedCount = 0;
+    let latestLiveAcceptedDate = '';
 
     // Skip network discovery completely only when both offline & adapter missing
     const shouldCrawl = Boolean(
@@ -552,6 +564,9 @@ export async function syncHoldings(
 
               acceptedHere++;
               liveAcceptedCount++;
+              if (!latestLiveAcceptedDate || incomingDate > latestLiveAcceptedDate) {
+                latestLiveAcceptedDate = incomingDate;
+              }
             }
 
             if (extracted.length >= 10 && acceptedHere >= 5) {
@@ -593,8 +608,25 @@ export async function syncHoldings(
         if (acc > 0) liveTierUsed = 'tier1a';
       }
 
+      // Tier 1A (JSON API): Direct structured AMC disclosure API
+      if (liveAcceptedCount === 0 && adapter?.crawlStrategy === 'json_api') {
+        const jsonRes = await discoverViaJsonApi(slug, {
+          preferredKeywords: adapter.preferredKeywords,
+        });
+        if (jsonRes.blockedByAntiBot) blockedByAntiBot = true;
+        if (jsonRes.assets.length > 0) {
+          const acc = await processAssets(jsonRes.assets);
+          if (acc > 0) liveTierUsed = 'tier1a';
+        }
+      }
+
       // Tier 1A: Direct AMC portal HTML / embedded JSON
-      if (liveAcceptedCount === 0 && portalUrls.length > 0 && adapter?.crawlStrategy !== 'browser_spa') {
+      if (
+        liveAcceptedCount === 0 &&
+        portalUrls.length > 0 &&
+        adapter?.crawlStrategy !== 'browser_spa' &&
+        adapter?.crawlStrategy !== 'json_api'
+      ) {
         const tier1aAssets: DiscoveredDisclosureAsset[] = [];
         for (const pUrl of portalUrls) {
           const res = await discoverAssetsFromHtml(pUrl, {
@@ -629,8 +661,12 @@ export async function syncHoldings(
         }
       }
 
-      // Tier 2: Playwright headless Chromium when Tier 1A + Tier 1B yielded 0 valid sheets
-      if (liveAcceptedCount === 0 && useBrowser && browserFetcher && portalUrls.length > 0) {
+      // Tier 2: Playwright headless Chromium when Tier 1A + Tier 1B yielded 0 valid sheets or only stale (< currentYear) sheets
+      const currentYearStart = `${currentYear}-01-01`;
+      const needsFresherTier2 =
+        liveAcceptedCount === 0 ||
+        Boolean(latestLiveAcceptedDate && latestLiveAcceptedDate < currentYearStart);
+      if (needsFresherTier2 && useBrowser && browserFetcher && portalUrls.length > 0) {
         for (const pUrl of portalUrls) {
           const pwRes = await discoverWithPlaywrightBrowser(pUrl, {
             preferredKeywords: adapter?.preferredKeywords,

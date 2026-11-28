@@ -63,6 +63,7 @@ import {
   isLiveMode,
   liveIt,
   resolveTargetBaseUrl,
+  startNextServer,
 } from './harness/mode';
 import {
   AmfiCategoriesResponseSchema,
@@ -449,9 +450,17 @@ describe('E2E-M1 Smoke Suite', () => {
     });
 
     liveIt('verifies live Next.js app root route responds HTTP 200', async () => {
-      const targetUrl = resolveTargetBaseUrl(server.url);
-      const res = await fetch(`${targetUrl}/`);
-      expect(res.status).toBe(200);
-    });
+      const autoLive =
+        process.env.E2E_AUTO_START === '1' && !process.env.E2E_BASE_URL?.trim()
+          ? await startNextServer()
+          : null;
+      try {
+        const targetUrl = autoLive ? autoLive.baseUrl : resolveTargetBaseUrl(server.url);
+        const res = await fetch(`${targetUrl}/`);
+        expect(res.status).toBe(200);
+      } finally {
+        await autoLive?.stop();
+      }
+    }, 60_000);
   });
 });

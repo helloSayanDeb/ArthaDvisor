@@ -7,9 +7,13 @@ import { computePairwiseStockOverlap } from '@/features/portfolio-xray/helpers/o
 import { BUNDLED_BASELINE_HOLDINGS } from '@/lib/ingestion/baselineHoldings';
 import { pruneExpiredDebtHoldings, syncHoldings } from '@/lib/ingestion/holdingsSync';
 import {
+  detectDisclosureDateFromRows,
+  excelSerialToIsoDate,
   extractAllSheetsFromWorkbook,
+  parseDateFromText,
   shouldAcceptDisclosureUpdate,
   verifyAndParseHoldingsWorkbook,
+  verifyAndParseRows,
 } from '@/lib/ingestion/holdingsVerifier';
 import {
   buildDecimalScaledHoldingsXlsxBuffer,
@@ -87,7 +91,10 @@ describe('verifyAndParseHoldingsWorkbook', () => {
 });
 
 describe('shouldAcceptDisclosureUpdate', () => {
-  it('blocks stale disclosure dates from overwriting newer snapshots', () => {
+  it('blocks stale or future disclosure dates while allowing corrupted future snapshots to be replaced', () => {
+    const currentYear = new Date().getUTCFullYear();
+    const futureDate = `${currentYear + 11}-07-24`;
+
     expect(
       shouldAcceptDisclosureUpdate(
         { disclosureDate: '2026-10-31' },
@@ -95,10 +102,24 @@ describe('shouldAcceptDisclosureUpdate', () => {
       ),
     ).toBe(false);
     expect(
+      shouldAcceptDisclosureUpdate({ disclosureDate: '2026-10-31' }, '2026-10-31'),
+    ).toBe(true);
+    expect(
       shouldAcceptDisclosureUpdate({ disclosureDate: '2026-10-31' }, '2026-11-30'),
     ).toBe(true);
     expect(shouldAcceptDisclosureUpdate(null, '2026-10-31')).toBe(true);
     expect(shouldAcceptDisclosureUpdate(null, 'invalid-date')).toBe(false);
+    expect(shouldAcceptDisclosureUpdate(null, '2026-02-31')).toBe(false);
+
+    // Rejects future incoming disclosure dates (e.g. 2037-07-24)
+    expect(shouldAcceptDisclosureUpdate(null, '2037-07-24')).toBe(false);
+    expect(shouldAcceptDisclosureUpdate({ disclosureDate: '2026-10-31' }, futureDate)).toBe(false);
+
+    // Replaces corrupted future or pre-2000 snapshot dates (e.g. zerodha-case 2037-07-24)
+    expect(shouldAcceptDisclosureUpdate({ disclosureDate: '2037-07-24' }, '2026-10-31')).toBe(true);
+    expect(shouldAcceptDisclosureUpdate({ disclosureDate: futureDate }, '2026-10-31')).toBe(true);
+    expect(shouldAcceptDisclosureUpdate({ disclosureDate: '1999-12-31' }, '2026-10-31')).toBe(true);
+    expect(shouldAcceptDisclosureUpdate({ disclosureDate: '2037-07-24' }, '2037-07-24')).toBe(false);
   });
 });
 
@@ -267,6 +288,39 @@ describe('extractAllSheetsFromWorkbook real AMC formats & Excel serial dates', (
     expect(utiA?.parsed.verification.passed).toBe(true);
     expect(utiB?.parsed.verification.passed).toBe(true);
   });
+
+  it('skips AMC registration / formerly-known-as preamble headers to extract Union and Zerodha scheme titles', () => {
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(
+      wb,
+      XLSX.utils.aoa_to_sheet([
+        ['', 'ZERODHA CASE MUTUAL FUND (FORMERLY KNOWN AS ZERODHA MUTUAL FUND)'],
+        ['', 'MONTHLY PORTFOLIO STATEMENT OF ZERODHA CASE NIFTY 50 INDEX FUND FOR OCTOBER 2026'],
+        ['', 'Name of the Instrument', 'ISIN', '% to NAV'],
+        ['', 'HDFC Bank Limited', 'INE040A01034', 100],
+      ]),
+      'ZNFTY',
+    );
+    XLSX.utils.book_append_sheet(
+      wb,
+      XLSX.utils.aoa_to_sheet([
+        ['', 'UNION MUTUAL FUND'],
+        ['', 'Union Mutual Fund - Registration No. MF/066/11/01'],
+        ['', 'MONTHLY PORTFOLIO STATEMENT OF UNION ACTIVE MOMENTUM FUND AS ON OCTOBER 31, 2026'],
+        ['', 'Name of the Instrument', 'ISIN', '% to NAV'],
+        ['', 'Infosys Ltd.', 'INE009A01021', 100],
+      ]),
+      'Active Momentum',
+    );
+    const buf = XLSX.write(wb, { type: 'buffer', bookType: 'xlsx' }) as Buffer;
+    const sheets = extractAllSheetsFromWorkbook(buf);
+    expect(sheets.find((s) => s.sheetName === 'ZNFTY')?.extractedSchemeTitle).toBe(
+      'ZERODHA CASE NIFTY 50 INDEX FUND',
+    );
+    expect(sheets.find((s) => s.sheetName === 'Active Momentum')?.extractedSchemeTitle).toBe(
+      'UNION ACTIVE MOMENTUM FUND',
+    );
+  });
 });
 
 describe('pruneExpiredDebtHoldings 6-month retention guard', () => {
@@ -310,5 +364,191 @@ describe('pruneExpiredDebtHoldings 6-month retention guard', () => {
       amcHasNewerData: false,
     });
     expect(retainedWithoutNewer.map((d) => d.schemeCode)).toEqual([555001]);
+  });
+});
+
+describe('parseDateFromText & excelSerialToIsoDate future-date clamping', () => {
+  it('accepts valid past/current-year dates and rejects future, pre-2000, and invalid calendar dates', () => {
+    const currentYear = new Date().getUTCFullYear();
+    const nextYear = currentYear + 1;
+    const shortNext = String(nextYear).slice(-2);
+
+    // Valid dates across all 4 regex branches + Excel serial
+    expect(parseDateFromText('2026-10-31')).toBe('2026-10-31');
+    expect(parseDateFromText('Portfolio as on 31-Oct-2026')).toBe('2026-10-31');
+    expect(parseDateFromText('Statement as of October 31, 2026')).toBe('2026-10-31');
+    expect(parseDateFromText('Portfolio_Aug24_2026.xlsx')).toBe('2026-08-24');
+    expect(parseDateFromText('Portfolio_Oct15_2026.xlsx')).toBe('2026-10-15');
+    expect(parseDateFromText('Portfolio_Aug31_2026.xlsx')).toBe('2026-08-31');
+    expect(parseDateFromText('Portfolio_Oct_2026.xlsx')).toBeNull();
+    expect(parseDateFromText('Oct2026')).toBeNull();
+    expect(parseDateFromText('Aug31')).toBeNull();
+    expect(parseDateFromText('31/10/2026')).toBe('2026-10-31');
+    expect(parseDateFromText(`31-Dec-${currentYear}`)).toBe(`${currentYear}-12-31`);
+    expect(excelSerialToIsoDate(46326)).toBe('2026-10-31');
+
+    // Future dates rejected across all 4 formats + Excel serial
+    expect(parseDateFromText('7.18% GOI - 24-Jul-2037')).toBeNull();
+    expect(parseDateFromText('2037-07-24')).toBeNull();
+    expect(parseDateFromText(`${nextYear}-01-01`)).toBeNull();
+    expect(parseDateFromText(`January 01, ${nextYear}`)).toBeNull();
+    expect(parseDateFromText('24/07/2037')).toBeNull();
+    expect(parseDateFromText(`01/01/${shortNext}`)).toBeNull();
+    expect(parseDateFromText('01/01/37')).toBeNull();
+    expect(excelSerialToIsoDate(50245)).toBeNull();
+
+    // Invalid calendar dates and pre-2000 dates rejected
+    expect(parseDateFromText('31-02-2026')).toBeNull();
+    expect(parseDateFromText('31-Nov-2026')).toBeNull();
+    expect(parseDateFromText('1999-12-31')).toBeNull();
+    expect(excelSerialToIsoDate(36525)).toBeNull();
+
+    // Skips future maturity date and returns subsequent valid disclosure date in same text
+    expect(parseDateFromText('6.94% GOI 11-May-2036 Statement as on 31-Oct-2026')).toBe(
+      '2026-10-31',
+    );
+    expect(parseDateFromText(`2037-07-24 Portfolio 2026-10-31`)).toBe('2026-10-31');
+  });
+
+  it('prevents zerodha-case 4-row Liquid ETF GOI maturity date (24-Jul-2037) from overriding sheet/filename fallback date', () => {
+    const wb = XLSX.utils.book_new();
+    const ws = XLSX.utils.aoa_to_sheet([
+      ['ISIN', 'Name of the Instrument', 'Industry / Rating', '% to Net Assets'],
+      ['IN0020260025', '6.94% GOI 11-May-2036', 'SOVEREIGN', 0.58888],
+      ['IN0020250091', '6.48% GOI 06-Oct-2035', 'SOVEREIGN', 0.2206],
+      ['IN0020230077', '7.18% GOI - 24-Jul-2037', 'SOVEREIGN', 0.165634],
+      ['', 'Clearing Corporation of India Limited (TREPS)', '-', 0.006479],
+    ]);
+    XLSX.utils.book_append_sheet(wb, ws, 'Zerodha Liquid ETF');
+    const buf = XLSX.write(wb, { type: 'buffer', bookType: 'xlsx' }) as Buffer;
+
+    const fromFilename = extractAllSheetsFromWorkbook(buf, {
+      filename: 'Zerodha_Liquid_ETF_31-Oct-2026.xlsx',
+    });
+    expect(fromFilename).toHaveLength(1);
+    expect(fromFilename[0].detectedDisclosureDate).toBe('2026-10-31');
+    expect(fromFilename[0].parsed.detectedDisclosureDate).toBe('2026-10-31');
+
+    const fromFallback = extractAllSheetsFromWorkbook(buf, {
+      fallbackDate: '2026-10-31',
+    });
+    expect(fromFallback).toHaveLength(1);
+    expect(fromFallback[0].detectedDisclosureDate).toBe('2026-10-31');
+
+    const fromMonthYearFilename = extractAllSheetsFromWorkbook(buf, {
+      filename: 'Zerodha_Liquid_ETF_Oct_2026.xlsx',
+    });
+    expect(fromMonthYearFilename).toHaveLength(1);
+    expect(fromMonthYearFilename[0].detectedDisclosureDate).toBe('2026-10-31');
+
+    const fromCompactFilename = extractAllSheetsFromWorkbook(buf, {
+      filename: 'Zerodha_Liquid_ETF_31102026.xlsx',
+    });
+    expect(fromCompactFilename).toHaveLength(1);
+    expect(fromCompactFilename[0].detectedDisclosureDate).toBe('2026-10-31');
+  });
+
+  it('stops row-scan at headerRowIdx, skips ISIN holding rows, and ignores future fallbackDate', () => {
+    const rows: unknown[][] = [
+      ['Test Mutual Fund'],
+      ['ISIN', 'Instrument Name', 'Sector / Rating', '% to NAV'],
+      ['INE528G08352', '9.50% Yes Bank Ltd (23-Dec-2021)', 'CARE D', 45],
+      ['IN0020230077', '7.18% GOI - 24-Jul-2037', 'SOVEREIGN', 55],
+    ];
+
+    const parsed = verifyAndParseRows(rows, '2026-10-31');
+    expect(parsed.verification.passed).toBe(true);
+    expect(parsed.detectedHeaderRow).toBe(1);
+    expect(parsed.detectedDisclosureDate).toBe('2026-10-31');
+
+    // Rejects future fallbackDate (2037-07-24) instead of propagating it
+    const parsedWithFutureFallback = verifyAndParseRows(rows, '2037-07-24');
+    expect(parsedWithFutureFallback.detectedDisclosureDate).toBeNull();
+
+    // Direct call with ISIN guard skips ISIN rows even without maxRowExclusive
+    expect(detectDisclosureDateFromRows(rows)).toBeNull();
+    expect(detectDisclosureDateFromRows(rows, { maxRowExclusive: 1 })).toBeNull();
+  });
+
+  it('skips INCEPTION/ALLOTMENT/NFO preamble dates and prioritizes explicit statement date rows (capitalmind regression)', () => {
+    const rows: unknown[][] = [
+      ['Capitalmind Mutual Fund', ''],
+      ['SCHEME NAME :', 'Capitalmind Flexi Cap Fund (An open-ended dynamic equity scheme)'],
+      ['INCEPTION DATE :', 'August 04, 2025'],
+      ['MONTHLY PORTFOLIO STATEMENT AS ON :', 'October 31, 2026'],
+      [],
+      ['Name of Instrument / Issuer', 'ISIN', 'Industry / Sector', '% to NAV'],
+      ['HDFC Bank Ltd.', 'INE040A01034', 'Banks', 50],
+      ['ICICI Bank Ltd.', 'INE090A01021', 'Banks', 50],
+    ];
+
+    expect(detectDisclosureDateFromRows(rows, { maxRowExclusive: 5 })).toBe('2026-10-31');
+    const parsed = verifyAndParseRows(rows, '2026-10-31');
+    expect(parsed.verification.passed).toBe(true);
+    expect(parsed.detectedDisclosureDate).toBe('2026-10-31');
+
+    // Also prioritizes explicit statement date row even if an unlabeled date row appears earlier
+    const unlabeledEarlierRows: unknown[][] = [
+      ['Report generated on 01-Nov-2026'],
+      ['Allotment Date : 15-Jun-2024'],
+      ['Portfolio Statement As On : 31-Oct-2026'],
+    ];
+    expect(detectDisclosureDateFromRows(unlabeledEarlierRows)).toBe('2026-10-31');
+  });
+
+  it('captures leaf Margin amount and Net Receivable / Payable rows when followed by section Total (AlphaGrep regression)', () => {
+    const rows: unknown[][] = [
+      ['AlphaGrep Mutual Fund'],
+      ['Monthly Portfolio Statement as on 31-Oct-2026'],
+      ['ISIN', 'Name of the Instrument', 'Industry / Sector', '% to Net Assets'],
+      ['INE040A01034', 'HDFC Bank Ltd.', 'Banks', 0.9],
+      ['', 'TREPS / Reverse Repo Investments', '', ''],
+      ['', 'TREPS', 'Cash', 0.0647],
+      ['', 'Total', '', 0.0647],
+      ['', 'Margin amount for Derivative positions', '', 0.02386],
+      ['', 'Net Receivable / Payable', '', 0.01144],
+      ['', 'Total', '', 0.0353],
+      ['', 'GRAND TOTAL (AUM)', '', 1],
+    ];
+    const parsed = verifyAndParseRows(rows, '2026-10-31');
+    expect(parsed.verification.passed).toBe(true);
+    expect(parsed.verification.totalWeightPct).toBeCloseTo(100, 1);
+    expect(parsed.verification.totalEquityPct).toBeCloseTo(90, 1);
+    const cashBucket = parsed.holdings.find((h) => h.isin === 'TREPS0000001');
+    expect(cashBucket?.marketCap).toBe('Cash / TREPS');
+    expect(cashBucket?.weightPct).toBeCloseTo(10, 1);
+
+    // Preserve subtotal exclusion when Net Receivables / Payables is NOT followed by another section Total
+    const rowsAsSubtotal: unknown[][] = [
+      ['ISIN', 'Name of the Instrument', 'Industry / Sector', '% to Net Assets'],
+      ['INE040A01034', 'HDFC Bank Ltd.', 'Banks', 95],
+      ['', 'Cash / Bank Balance', 'Cash', 5],
+      ['', 'Net Receivables / Payables', '', 5],
+      ['', 'GRAND TOTAL (AUM)', '', 100],
+    ];
+    const parsedSubtotal = verifyAndParseRows(rowsAsSubtotal, '2026-10-31');
+    expect(parsedSubtotal.verification.passed).toBe(true);
+    expect(parsedSubtotal.verification.totalWeightPct).toBeCloseTo(100, 1);
+  });
+
+  it('splits multiline HSBC header cells to extract exact scheme names instead of AMC banner or "Mutual Fund Units"', () => {
+    const wb = XLSX.utils.book_new();
+    const ws = XLSX.utils.aoa_to_sheet([
+      [
+        'HSBC Mutual Fund\r\nHSBC Multi Asset Active FOF\r\nHSBC Multi Asset Active FOF(An open-ended multi asset Fund of Fund scheme)\r\nPortfolio Statement as of October 31, 2026',
+      ],
+      ['Name of the Instrument', 'ISIN', 'Rating/Industries', 'Percentage to Net Assets'],
+      ['Mutual Fund Units'],
+      ['SBI Gold Fund', 'INF200K01HA8', 'Mutual Fund Units', 0.98],
+      ['TREPS', '', 'Cash', 0.02],
+    ]);
+    XLSX.utils.book_append_sheet(wb, ws, 'HOMSMS');
+    const buf = XLSX.write(wb, { type: 'buffer', bookType: 'xlsx' }) as Buffer;
+
+    const sheets = extractAllSheetsFromWorkbook(buf, { filename: 'hsbc-multi-asset-active-fof-31-oct-2026' });
+    expect(sheets).toHaveLength(1);
+    expect(sheets[0].extractedSchemeTitle).toBe('HSBC Multi Asset Active FOF');
+    expect(sheets[0].parsed.verification.passed).toBe(true);
+    expect(sheets[0].detectedDisclosureDate).toBe('2026-10-31');
   });
 });

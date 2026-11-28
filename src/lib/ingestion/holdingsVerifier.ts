@@ -26,7 +26,9 @@ const PORTFOLIO_END_ROW_RE =
   /^(?:grand\s*total(?:\s*\(?aum\)?)?|total\s+net\s+assets(?:\s*\(.*)?|net\s+assets)$/i;
 
 const SECTION_NOISE_RE =
-  /^(?:nil|none|n\.?a\.?|\(?[a-z0-9]+\)?\s*(?:listed|unlisted|privately|other|total|reits?)|equity\s*&?\s*equity|debt\s+instruments?|money\s+market|mutual\s+fund\s+units|treps\s*\/\s*reverse\s*repo\s+(?:investments|instruments)\s*$|margin\s+amount\s+for)/i;
+  /^(?:nil|none|n\.?a\.?|\(?[a-z0-9]+\)?\s*(?:listed|unlisted|privately|other|total|reits?)|equity\s*&?\s*equity|debt\s+instruments?|money\s+market|mutual\s+fund\s+units|treps\s*\/\s*reverse\s*repo\s+(?:investments|instruments)\s*$|margin\s+amount\s+for[^:]*:\s*$)/i;
+
+const NET_RECEIVABLE_LEAF_RE = /^net\s+receivables?\s*\/\s*(?:\(?\s*)?payables?\)?$/i;
 
 const FOOTER_SECTION_STOP_RE =
   /^(notes\s*(?:&|[:\-])|disclosure\s+pursuant|\(a\)\s*securities\s+is\s+in\s+default|\(b\)\s*total\s+value|\(c\)\s*nav\s+at|plan\s*\/?\s*option\s*\(?face\s*value|nav\s+details\s*[:\-]|debt\s+quants\s+as\s+on|this\s+product\s+is\s+suitable)/i;
@@ -49,6 +51,33 @@ const MONTHS_MAP: Record<string, string> = {
   dec: '12', december: '12',
 };
 
+function formatValidatedIsoDate(year: number, month: number, day: number): string | null {
+  const currentYear = new Date().getUTCFullYear();
+  if (!Number.isInteger(year) || year < 2000 || year > currentYear) return null;
+  if (!Number.isInteger(month) || month < 1 || month > 12) return null;
+  if (!Number.isInteger(day) || day < 1 || day > 31) return null;
+  const probe = new Date(Date.UTC(year, month - 1, day));
+  if (
+    probe.getUTCFullYear() !== year ||
+    probe.getUTCMonth() !== month - 1 ||
+    probe.getUTCDate() !== day
+  ) {
+    return null;
+  }
+  return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+}
+
+function normalizeValidatedIsoDate(dateStr: string | null | undefined): string | null {
+  if (!dateStr) return null;
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateStr.trim());
+  if (!m) return null;
+  return formatValidatedIsoDate(
+    Number.parseInt(m[1], 10),
+    Number.parseInt(m[2], 10),
+    Number.parseInt(m[3], 10),
+  );
+}
+
 /**
  * Extracts a YYYY-MM-DD disclosure date from free-form text (supporting ISO,
  * ordinal dates like "31st October 2026", comma without space "October 31,2026",
@@ -58,75 +87,188 @@ export function parseDateFromText(text: string): string | null {
   if (!text.trim()) return null;
 
   // 2026-10-31 or 2026_10_31
-  const isoM = /(?:^|[^a-z0-9])(20\d{2})[-/_](0[1-9]|1[0-2])[-/_](0[1-9]|[12]\d|3[01])(?=$|[^0-9])/i.exec(text);
-  if (isoM) return `${isoM[1]}-${isoM[2]}-${isoM[3]}`;
-
-  // 31-Oct-2026, 31st October 2026, 31_Oct_2026, 31/Oct/2026, 31.Oct.2026
-  const dmyAlpha =
-    /(?:^|[^a-z0-9])(0?[1-9]|[12]\d|3[01])(?:st|nd|rd|th)?[-\s/._]+([A-Za-z]{3,9})[-\s/._,]+(20\d{2})(?=$|[^0-9])/i.exec(
-      text,
+  for (const isoM of text.matchAll(
+    /(?:^|[^a-z0-9])(20\d{2})[-/_](0[1-9]|1[0-2])[-/_](0[1-9]|[12]\d|3[01])(?=$|[^0-9])/gi,
+  )) {
+    const valid = formatValidatedIsoDate(
+      Number.parseInt(isoM[1], 10),
+      Number.parseInt(isoM[2], 10),
+      Number.parseInt(isoM[3], 10),
     );
-  if (dmyAlpha) {
-    const mm = MONTHS_MAP[dmyAlpha[2].toLowerCase()];
-    if (mm) return `${dmyAlpha[3]}-${mm}-${dmyAlpha[1].padStart(2, '0')}`;
+    if (valid) return valid;
   }
 
-  // October 31, 2026 or October_31_2026 or October 31,2026
-  const mdyAlpha =
-    /(?:^|[^a-z0-9])([A-Za-z]{3,9})[-\s_]+(0?[1-9]|[12]\d|3[01])(?:st|nd|rd|th)?(?:,?\s*|[-\s_]+)(20\d{2})(?=$|[^0-9])/i.exec(
-      text,
-    );
-  if (mdyAlpha) {
+  // 31-Oct-2026, 31st October 2026, 31_Oct_2026, 31/Oct/2026, 31.Oct.2026
+  for (const dmyAlpha of text.matchAll(
+    /(?:^|[^a-z0-9])(0?[1-9]|[12]\d|3[01])(?:st|nd|rd|th)?[-\s/._]+([A-Za-z]{3,9})[-\s/._,]+(20\d{2})(?=$|[^0-9])/gi,
+  )) {
+    const mm = MONTHS_MAP[dmyAlpha[2].toLowerCase()];
+    if (mm) {
+      const valid = formatValidatedIsoDate(
+        Number.parseInt(dmyAlpha[3], 10),
+        Number.parseInt(mm, 10),
+        Number.parseInt(dmyAlpha[1], 10),
+      );
+      if (valid) return valid;
+    }
+  }
+
+  // October 31, 2026, October_31_2026, October 31,2026, Aug24_2026, Oct15-2026
+  for (const mdyAlpha of text.matchAll(
+    /(?:^|[^a-z0-9])([A-Za-z]{3,9})[-\s_]*(0?[1-9]|[12]\d|3[01])(?:st|nd|rd|th)?(?:,\s*|[-\s_,]+)(20\d{2})(?=$|[^0-9])/gi,
+  )) {
     const mm = MONTHS_MAP[mdyAlpha[1].toLowerCase()];
-    if (mm) return `${mdyAlpha[3]}-${mm}-${mdyAlpha[2].padStart(2, '0')}`;
+    if (mm) {
+      const valid = formatValidatedIsoDate(
+        Number.parseInt(mdyAlpha[3], 10),
+        Number.parseInt(mm, 10),
+        Number.parseInt(mdyAlpha[2], 10),
+      );
+      if (valid) return valid;
+    }
   }
 
   // 31/10/2026, 31-10-26, 31.10.2026
-  const dmyNum =
-    /(?:^|[^0-9])(0?[1-9]|[12]\d|3[01])[-/._](0?[1-9]|1[0-2])[-/._]((?:20)?\d{2})(?=$|[^0-9])/.exec(
-      text,
-    );
-  if (dmyNum) {
+  for (const dmyNum of text.matchAll(
+    /(?:^|[^0-9])(0?[1-9]|[12]\d|3[01])[-/._](0?[1-9]|1[0-2])[-/._]((?:20)?\d{2})(?=$|[^0-9])/g,
+  )) {
     const rawYear = dmyNum[3].length === 2 ? `20${dmyNum[3]}` : dmyNum[3];
-    const yrNum = Number.parseInt(rawYear, 10);
-    if (yrNum >= 2000 && yrNum <= 2049) {
-      return `${rawYear}-${dmyNum[2].padStart(2, '0')}-${dmyNum[1].padStart(2, '0')}`;
+    const valid = formatValidatedIsoDate(
+      Number.parseInt(rawYear, 10),
+      Number.parseInt(dmyNum[2], 10),
+      Number.parseInt(dmyNum[1], 10),
+    );
+    if (valid) return valid;
+  }
+
+  return null;
+}
+
+export function excelSerialToIsoDate(serial: number): string | null {
+  if (!Number.isFinite(serial) || serial < 36526 || serial > 73050) return null;
+  const parsed = SSF.parse_date_code(serial);
+  if (!parsed) return null;
+  return formatValidatedIsoDate(parsed.y, parsed.m, parsed.d);
+}
+
+/**
+ * Extracts a validated disclosure date from a workbook filename, falling back to compact
+ * ddmmyyyy (e.g. 31102026) and Month_YYYY / Month_YY (e.g. Oct_2026) conventions.
+ */
+function parseFilenameFallbackDate(filename: string): string | null {
+  const decoded = (() => {
+    try {
+      return decodeURIComponent(filename);
+    } catch {
+      return filename;
+    }
+  })();
+
+  const exact = parseDateFromText(decoded);
+  if (exact) return exact;
+
+  // Compact ddmmyyyy like 31102026
+  for (const ddmmyyyy of decoded.matchAll(
+    /(?:^|[^0-9])(0[1-9]|[12]\d|3[01])(0[1-9]|1[0-2])(20\d{2})(?=$|[^0-9])/g,
+  )) {
+    const valid = formatValidatedIsoDate(
+      Number.parseInt(ddmmyyyy[3], 10),
+      Number.parseInt(ddmmyyyy[2], 10),
+      Number.parseInt(ddmmyyyy[1], 10),
+    );
+    if (valid) return valid;
+  }
+
+  // Month+Year like Oct_2026, October-2026, Oct_26 (ignore day numbers like Aug31 or Aug24_2037)
+  const currentYear = new Date().getUTCFullYear();
+  const maxAllowedYr = currentYear % 100;
+  for (const mY of decoded.matchAll(
+    /(?:^|[^a-z])(jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*[-_\s]*(\d{2,4})(?=$|[^0-9])/gi,
+  )) {
+    const mmStr = MONTHS_MAP[mY[1].toLowerCase()];
+    if (!mmStr) continue;
+    const month = Number.parseInt(mmStr, 10);
+    let year: number | null = null;
+    if (mY[2].length === 2) {
+      const tail = decoded.slice((mY.index ?? 0) + mY[0].length);
+      if (/^(?:st|nd|rd|th)?[-_\s,]*(?:19|20)\d{2}(?=$|[^0-9])/i.test(tail)) {
+        continue;
+      }
+      const twoDigit = Number.parseInt(mY[2], 10);
+      if (twoDigit >= 15 && twoDigit <= maxAllowedYr) {
+        year = 2000 + twoDigit;
+      }
+    } else if (mY[2].length === 4 && mY[2].startsWith('20')) {
+      year = Number.parseInt(mY[2], 10);
+    }
+    if (year !== null) {
+      const lastDay = new Date(Date.UTC(year, month, 0)).getUTCDate();
+      const valid = formatValidatedIsoDate(year, month, lastDay);
+      if (valid) return valid;
     }
   }
 
   return null;
 }
 
-function excelSerialToIsoDate(serial: number): string | null {
-  if (!Number.isFinite(serial) || serial < 36526 || serial > 73050) return null;
-  const parsed = SSF.parse_date_code(serial);
-  if (!parsed || parsed.y < 2000 || parsed.m < 1 || parsed.m > 12 || parsed.d < 1 || parsed.d > 31) {
-    return null;
-  }
-  return `${parsed.y}-${String(parsed.m).padStart(2, '0')}-${String(parsed.d).padStart(2, '0')}`;
-}
+const ROW_ISIN_GUARD_RE = /\b(?:IN[A-Z0-9]{10}|[A-Z]{2}[A-Z0-9]{9}[0-9])\b/;
+const NON_DISCLOSURE_DATE_LABEL_RE =
+  /\b(?:inception|allotment|launch|nfo|issue|commencement)\s*date\b/i;
+const EXPLICIT_STATEMENT_DATE_LABEL_RE =
+  /\b(?:as\s+on|as\s+at|as\s+of|monthly\s+portfolio|portfolio\s+statement|disclosure\s+date|period\s+ended|month\s+ended)\b/i;
 
-export function detectDisclosureDateFromRows(rows: unknown[][]): string | null {
-  const limit = Math.min(25, rows.length);
-  for (let r = 0; r < limit; r++) {
-    const row = rows[r];
-    if (!Array.isArray(row)) continue;
-    const text = row.map((c) => String(c ?? '')).join(' ');
-    if (!text.trim()) continue;
+function extractDateFromRowCells(row: unknown[], text: string): string | null {
+  const fromText = parseDateFromText(text);
+  if (fromText) return fromText;
 
-    const fromText = parseDateFromText(text);
-    if (fromText) return fromText;
-
-    // Handle Excel numeric serial dates on explicit date/statement rows (e.g. SBI row: "PORTFOLIO STATEMENT AS ON :", 46326)
-    if (/\b(as\s+on|as\s+at|portfolio|statement|month|date)\b/i.test(text)) {
-      for (const cell of row) {
-        if (typeof cell === 'number') {
-          const fromSerial = excelSerialToIsoDate(cell);
-          if (fromSerial) return fromSerial;
-        }
+  // Handle Excel numeric serial dates on explicit date/statement rows (e.g. SBI row: "PORTFOLIO STATEMENT AS ON :", 46326)
+  if (/\b(as\s+on|as\s+at|as\s+of|portfolio|statement|month|date)\b/i.test(text)) {
+    for (const cell of row) {
+      if (typeof cell === 'number') {
+        const fromSerial = excelSerialToIsoDate(cell);
+        if (fromSerial) return fromSerial;
       }
     }
   }
+  return null;
+}
+
+export function detectDisclosureDateFromRows(
+  rows: unknown[][],
+  options: { maxRowExclusive?: number } = {},
+): string | null {
+  const limit =
+    options.maxRowExclusive !== undefined
+      ? Math.min(25, rows.length, Math.max(0, options.maxRowExclusive))
+      : Math.min(25, rows.length);
+
+  const candidates: Array<{ row: unknown[]; text: string }> = [];
+  for (let r = 0; r < limit; r++) {
+    const row = rows[r];
+    if (!Array.isArray(row)) continue;
+    const hasIsinCell = row.some((c) => ROW_ISIN_GUARD_RE.test(String(c ?? '').trim().toUpperCase()));
+    if (hasIsinCell) continue;
+
+    const text = row.map((c) => String(c ?? '')).join(' ');
+    if (!text.trim()) continue;
+    if (NON_DISCLOSURE_DATE_LABEL_RE.test(text)) continue;
+
+    candidates.push({ row, text });
+  }
+
+  // Pass 1: Prioritize explicit portfolio statement / "as on" rows
+  for (const { row, text } of candidates) {
+    if (!EXPLICIT_STATEMENT_DATE_LABEL_RE.test(text)) continue;
+    const found = extractDateFromRowCells(row, text);
+    if (found) return found;
+  }
+
+  // Pass 2: Fallback to any remaining non-ISIN, non-inception preamble row
+  for (const { row, text } of candidates) {
+    const found = extractDateFromRowCells(row, text);
+    if (found) return found;
+  }
+
   return null;
 }
 
@@ -347,7 +489,13 @@ export function verifyAndParseRows(
     );
   }
 
-  const detectedDisclosureDate = detectDisclosureDateFromRows(rows) ?? fallbackDate ?? null;
+  const validatedFallbackDate = fallbackDate
+    ? (normalizeValidatedIsoDate(fallbackDate) ?? parseDateFromText(fallbackDate))
+    : null;
+  const detectedDisclosureDate =
+    detectDisclosureDateFromRows(rows, { maxRowExclusive: mapping.headerRowIdx }) ??
+    validatedFallbackDate ??
+    null;
 
   const rawExtracted: Array<{
     isin: string;
@@ -382,14 +530,35 @@ export function verifyAndParseRows(
 
     if (!Number.isFinite(weight) || weight === 0) continue;
 
+    // Treat "Net Receivable / Payable" as a leaf cash row when followed immediately by a section Total
+    const isFollowedBySectionTotal =
+      !rawIsin &&
+      NET_RECEIVABLE_LEAF_RE.test(rawName) &&
+      (() => {
+        for (let nr = r + 1; nr < Math.min(rows.length, r + 4); nr++) {
+          const nextRow = rows[nr];
+          if (!Array.isArray(nextRow)) continue;
+          const nextName = resolveNameCell(nextRow, mapping);
+          if (!nextName) continue;
+          if (PORTFOLIO_END_ROW_RE.test(nextName)) return false;
+          if (/^(?:sub[\s-]*)?total(?:\s*\([^)]+\))?$/i.test(nextName)) {
+            const nextW = parseNumericCell(nextRow[mapping.weightCol]);
+            return Number.isFinite(nextW) && Math.abs(nextW) + 1e-6 >= Math.abs(weight);
+          }
+          return false;
+        }
+        return false;
+      })();
+    const isSubtotalRow = SUBTOTAL_ROW_RE.test(rawName) && !isFollowedBySectionTotal;
+
     // Skip aggregate subtotal / grand total / section header rows
-    if (!rawIsin && (SUBTOTAL_ROW_RE.test(rawName) || SECTION_NOISE_RE.test(rawName))) {
+    if (!rawIsin && (isSubtotalRow || SECTION_NOISE_RE.test(rawName))) {
       continue;
     }
 
     const isValidIsin = ISIN_INDIAN_RE.test(rawIsin) || ISIN_GLOBAL_RE.test(rawIsin);
     const isCashLike =
-      !SUBTOTAL_ROW_RE.test(rawName) &&
+      !isSubtotalRow &&
       !SECTION_NOISE_RE.test(rawName) &&
       CASH_KEYWORDS_RE.test(`${rawName} ${rawSector}`);
 
@@ -593,12 +762,12 @@ function buildIndexLegendMap(wb: WorkBook): Map<string, string> {
 function cleanExtractedSchemeTitle(raw: string): string {
   return raw
     .replace(/\r?\n.*$/s, '')
-    .replace(/\s*\(erstwhile known as[^)]*\)/gi, '')
+    .replace(/\s*\((?:erstwhile|formerly)\s+known\s+as[^)]*\)/gi, '')
     .replace(/\s*\(an open[- ]ended[^)]*\)/gi, '')
     .replace(/\s*\(an interval[^)]*\)/gi, '')
     .replace(/\s*\(a close[- ]ended[^)]*\)/gi, '')
-    .replace(/^\s*portfolio\s+(?:statement\s+)?of\s+/i, '')
-    .replace(/\s+as\s+on\s+.*$/i, '')
+    .replace(/^\s*(?:monthly\s+)?portfolio\s+(?:statement\s+)?of\s+/i, '')
+    .replace(/\s+(?:as\s+on|for\s+(?:the\s+month\s+of\s+)?(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\s+20\d{2})\b.*$/i, '')
     .replace(/\s+/g, ' ')
     .trim();
 }
@@ -612,7 +781,7 @@ function extractSchemeTitleFromWorksheet(
   if (fromIndex) return fromIndex;
 
   const rows = xlsxUtils.sheet_to_json<unknown[]>(ws, { header: 1, defval: '' });
-  const limit = Math.min(8, rows.length);
+  const limit = Math.min(10, rows.length);
 
   // Pass 1: SBI / explicit "SCHEME NAME :" label takes priority over AMC header rows
   for (let r = 0; r < limit; r++) {
@@ -627,24 +796,31 @@ function extractSchemeTitleFromWorksheet(
     }
   }
 
-  // Pass 2: HDFC / Kotak / PPFAS / 360 ONE / Edelweiss style preamble cell (skip bare AMC titles)
+  // Pass 2: HDFC / Kotak / PPFAS / 360 ONE / Edelweiss / Union / Zerodha / HSBC preamble cells (split multiline cells & skip bare AMC/category rows)
   for (let r = 0; r < limit; r++) {
     const row = rows[r];
     if (!Array.isArray(row)) continue;
     for (const cell of row) {
-      const text = String(cell ?? '').trim();
-      if (
-        text.length >= 10 &&
-        text.length <= 220 &&
-        !/\bmutual\s+fund\s*$/i.test(text) &&
-        /\b(fund|etf|plan|sif|bond|gilt|liquid|overnight|arbitrage|fmp|nifty|sensex)\b/i.test(
-          text,
-        ) &&
-        !/^(portfolio\s+statement|monthly\s+portfolio|isins?|name\s+of\s+the\s+instrument|disclosure\s+pursuant)/i.test(
-          text,
-        )
-      ) {
-        return cleanExtractedSchemeTitle(text);
+      const rawCell = String(cell ?? '').trim();
+      if (!rawCell) continue;
+      for (const subLine of rawCell.split(/\r?\n+/)) {
+        const text = subLine.trim();
+        const withoutParens = text.replace(/\s*\([^)]*\)\s*/g, ' ').trim();
+        if (
+          text.length >= 10 &&
+          text.length <= 220 &&
+          !/\bmutual\s+fund\b(?:\s*[-–—]\s*reg|\s*$)/i.test(withoutParens) &&
+          !/^(?:domestic\s+)?mutual\s+fund\s+units$/i.test(text) &&
+          !/\bregistration\s*no\b/i.test(text) &&
+          /\b(fund|etf|plan|sif|bond|gilt|liquid|overnight|arbitrage|fmp|nifty|sensex|fof|index)\b/i.test(
+            text,
+          ) &&
+          !/^(?:(?:monthly\s+)?portfolio(?:\s+statement)?(?!\s+(?:statement\s+)?of\b)|isins?|name\s+of\s+the\s+instrument|disclosure\s+pursuant)/i.test(
+            text,
+          )
+        ) {
+          return cleanExtractedSchemeTitle(text);
+        }
       }
     }
   }
@@ -711,8 +887,11 @@ export function extractAllSheetsFromWorkbook(
   }
 
   const indexMap = buildIndexLegendMap(wb);
-  const filenameDate = options.filename ? parseDateFromText(options.filename) : null;
-  const fallbackDate = options.fallbackDate ?? filenameDate ?? null;
+  const validatedOptionFallback = options.fallbackDate
+    ? (normalizeValidatedIsoDate(options.fallbackDate) ?? parseDateFromText(options.fallbackDate))
+    : null;
+  const filenameDate = options.filename ? parseFilenameFallbackDate(options.filename) : null;
+  const fallbackDate = validatedOptionFallback ?? filenameDate ?? null;
 
   const extracted: ExtractedWorkbookSheet[] = [];
   for (const sheetName of wb.SheetNames) {
@@ -805,18 +984,22 @@ export function verifyAndParseHoldingsWorkbook(
 }
 
 /**
- * Monotonic freshness guard: returns true only if incoming disclosureDate is
- * equal to or newer than existingDate (never overwrites newer data with stale data).
+ * Monotonic freshness guard: returns true only if incoming disclosureDate is valid
+ * (within [2000, currentYear]) and equal to or newer than a valid existingDate.
+ * Missing, invalid, or out-of-bounds existing dates (e.g. corrupted future dates)
+ * are treated as replaceable so valid disclosures heal corrupted snapshots.
  */
 export function shouldAcceptDisclosureUpdate(
   existingDoc: Pick<FundHoldingsDocument, 'disclosureDate'> | null | undefined,
   incomingDisclosureDate: string,
 ): boolean {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(incomingDisclosureDate)) {
+  const incomingIso = normalizeValidatedIsoDate(incomingDisclosureDate);
+  if (!incomingIso) {
     return false;
   }
-  if (!existingDoc || !/^\d{4}-\d{2}-\d{2}$/.test(existingDoc.disclosureDate)) {
+  const existingIso = existingDoc ? normalizeValidatedIsoDate(existingDoc.disclosureDate) : null;
+  if (!existingIso) {
     return true;
   }
-  return incomingDisclosureDate >= existingDoc.disclosureDate;
+  return incomingIso >= existingIso;
 }

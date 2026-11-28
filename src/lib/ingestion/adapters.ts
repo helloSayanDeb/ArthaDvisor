@@ -43,6 +43,30 @@ export const SIF_BRAND_TO_PARENT_AMC_SLUG: Record<string, string> = {
   select: 'hdfc',
 };
 
+const DIRECTORY_ID_TO_ADAPTER_SLUG: Record<string, string> = {
+  'zerodha-mf': 'zerodha-case',
+  'alphagrep-mf': 'alphagrep',
+};
+
+const DIRECTORY_CRAWL_STRATEGY_OVERRIDES: Record<string, CrawlStrategy> = {
+  choice: 'browser_spa',
+  ask: 'browser_spa',
+  lakshya: 'browser_spa',
+  alphagrep: 'json_api',
+  'the-wealth-company': 'browser_spa',
+  'canara-robeco': 'browser_spa',
+  taurus: 'browser_spa',
+  navi: 'browser_spa',
+  'pgim-india': 'browser_spa',
+  union: 'browser_spa',
+  'jm-financial': 'browser_spa',
+  'angel-one': 'browser_spa',
+  hsbc: 'static_html',
+  bandhan: 'browser_spa',
+  'jio-blackrock': 'browser_spa',
+  'mahindra-manulife': 'browser_spa',
+};
+
 export function resolveSifAmcSlug(sifBrandName: string): string | null {
   const lower = sifBrandName.toLowerCase().trim();
   const firstToken = lower.replace(/\s*sif.*$/i, '').replace(/[^a-z0-9]/g, '');
@@ -59,12 +83,15 @@ export function resolveSifAmcSlug(sifBrandName: string): string | null {
       (e) => e.segment === 'MF' && e.mfId === sifDirEntry.mfId,
     );
     if (parentMf) {
-      return parentMf.shortName
-        .toLowerCase()
-        .replace(/mutual fund/gi, '')
-        .replace(/[^a-z0-9]+/g, '-')
-        .replace(/^-+|-+$/g, '')
-        .slice(0, 48);
+      return (
+        DIRECTORY_ID_TO_ADAPTER_SLUG[parentMf.id] ??
+        parentMf.shortName
+          .toLowerCase()
+          .replace(/mutual fund/gi, '')
+          .replace(/[^a-z0-9]+/g, '-')
+          .replace(/^-+|-+$/g, '')
+          .slice(0, 48)
+      );
     }
   }
   return null;
@@ -196,12 +223,55 @@ const CURATED_ADAPTER_OVERRIDES: Record<string, AmcDisclosureAdapter> = {
   'whiteoak-capital': {
     amcId: 'whiteoak-capital',
     amcName: 'WhiteOak Capital Mutual Fund',
-    sourceUrl: 'https://mf.whiteoakamc.com/regulatory-disclosures',
+    sourceUrl: 'https://mf.whiteoakamc.com/regulatory-disclosures/scheme-portfolios',
     disclosureUrls: [],
-    portalUrls: ['https://mf.whiteoakamc.com/regulatory-disclosures'],
-    crawlStrategy: 'browser_spa',
+    portalUrls: ['https://mf.whiteoakamc.com/regulatory-disclosures/scheme-portfolios'],
+    crawlStrategy: 'json_api',
     advisorkhojSlug: 'WhiteOak-Capital-Mutual-Fund',
-    notes: 'WhiteOak Capital MF statutory disclosures (portal / manual XLSX upload).',
+    preferredKeywords: ['monthly', 'portfolio'],
+    notes: 'WhiteOak Capital MF Strapi CMS scheme-portfolios JSON API + portal.',
+  },
+  invesco: {
+    amcId: 'invesco',
+    amcName: 'Invesco Mutual Fund',
+    sourceUrl: 'https://www.invescomutualfund.com/literature-forms/monthly-holdings',
+    disclosureUrls: [],
+    portalUrls: ['https://www.invescomutualfund.com/literature-forms/monthly-holdings'],
+    crawlStrategy: 'json_api',
+    advisorkhojSlug: 'Invesco-Mutual-Fund',
+    preferredKeywords: ['monthly', 'holdings'],
+    notes: 'Invesco Mutual Fund CompleteMonthlyHoldings JSON API + portal.',
+  },
+  nj: {
+    amcId: 'nj',
+    amcName: 'NJ Mutual Fund',
+    sourceUrl: 'https://www.njmutualfund.com/njmf-download?nme=127',
+    disclosureUrls: [],
+    portalUrls: ['https://www.njmutualfund.com/njmf-download?nme=127'],
+    crawlStrategy: 'json_api',
+    advisorkhojSlug: 'NJ-Mutual-Fund',
+    preferredKeywords: ['monthly', 'portfolio'],
+    notes: 'NJ Mutual Fund njmf-download JSON API + portal.',
+  },
+  alphagrep: {
+    amcId: 'alphagrep',
+    amcName: 'AlphaGrep Mutual Fund',
+    sourceUrl: 'https://www.alphagrepmf.ai/disclosures',
+    disclosureUrls: [],
+    portalUrls: ['https://www.alphagrepmf.ai/disclosures'],
+    crawlStrategy: 'json_api',
+    preferredKeywords: ['monthly', 'portfolio'],
+    notes: 'AlphaGrep Mutual Fund Strapi CMS portfolios JSON API + Angular disclosures portal.',
+  },
+  'il-fs-idf': {
+    amcId: 'il-fs-idf',
+    amcName: 'IL&FS Mutual Fund (IDF)',
+    sourceUrl: 'https://www.ilfsinfrafund.com/other.html',
+    disclosureUrls: [],
+    portalUrls: ['https://www.ilfsinfrafund.com/other.html'],
+    crawlStrategy: 'static_html',
+    preferredKeywords: ['half-yearly', 'portfolio', 'idf'],
+    notes: 'IL&FS Mutual Fund (IDF) statutory Half-Yearly IDF portfolio disclosures.',
   },
 };
 
@@ -210,13 +280,15 @@ function buildAdaptersFromDirectory(): Record<string, AmcDisclosureAdapter> {
 
   for (const entry of AMC_AND_SIF_DIRECTORY) {
     if (entry.segment !== 'MF') continue;
-    const slug = entry.shortName
-      .toLowerCase()
-      .replace(/mutual fund/gi, '')
-      .replace(/asset management.*$/gi, '')
-      .replace(/[^a-z0-9]+/g, '-')
-      .replace(/^-+|-+$/g, '')
-      .slice(0, 48);
+    const slug =
+      DIRECTORY_ID_TO_ADAPTER_SLUG[entry.id] ??
+      entry.shortName
+        .toLowerCase()
+        .replace(/mutual fund/gi, '')
+        .replace(/asset management.*$/gi, '')
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '')
+        .slice(0, 48);
     if (!slug || result[slug]) continue;
 
     result[slug] = {
@@ -225,7 +297,9 @@ function buildAdaptersFromDirectory(): Record<string, AmcDisclosureAdapter> {
       sourceUrl: entry.disclosuresUrl,
       disclosureUrls: [],
       portalUrls: entry.disclosuresUrl.includes('amfiindia.com') ? [] : [entry.disclosuresUrl],
-      crawlStrategy: entry.disclosuresUrl.includes('amfiindia.com') ? 'manual_only' : 'static_html',
+      crawlStrategy:
+        DIRECTORY_CRAWL_STRATEGY_OVERRIDES[slug] ??
+        (entry.disclosuresUrl.includes('amfiindia.com') ? 'manual_only' : 'static_html'),
       notes: `${entry.shortName} SEBI statutory disclosure portal.`,
     };
   }

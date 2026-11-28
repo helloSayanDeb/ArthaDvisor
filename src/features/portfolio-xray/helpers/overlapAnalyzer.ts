@@ -5,6 +5,13 @@ import type {
   OverlappingStockDetail,
 } from '@/types/holdings';
 import type { PortfolioHoldingItem } from '@/types/portfolio';
+import {
+  computeDebtXRayBreakdown,
+  isEquityFalsePositive,
+  type DebtXRaySummary,
+} from './debtXRay';
+
+export type { DebtXRaySummary };
 
 export interface AggregateStockExposure {
   isin: string;
@@ -27,6 +34,7 @@ export interface PortfolioXRayBreakdown {
   topStocks: AggregateStockExposure[];
   marketCapSplit: Array<{ label: string; weightPct: number; valueInr: number }>;
   sectorSplit: Array<{ sector: string; weightPct: number; valueInr: number }>;
+  debtXRay: DebtXRaySummary;
 }
 
 function isEquityStock(marketCap: MarketCapTier, isin: string): boolean {
@@ -50,7 +58,7 @@ export function computePairwiseStockOverlap(
 
       const mapA = new Map<string, { name: string; sector: string; weight: number }>();
       for (const h of a.holdings) {
-        if (!isEquityStock(h.marketCap, h.isin)) continue;
+        if (!isEquityStock(h.marketCap, h.isin) && !isEquityFalsePositive(h)) continue;
         const prev = mapA.get(h.isin);
         mapA.set(h.isin, {
           name: h.instrumentName,
@@ -64,7 +72,7 @@ export function computePairwiseStockOverlap(
 
       const mapB = new Map<string, { name: string; sector: string; weight: number }>();
       for (const h of b.holdings) {
-        if (!isEquityStock(h.marketCap, h.isin)) continue;
+        if (!isEquityStock(h.marketCap, h.isin) && !isEquityFalsePositive(h)) continue;
         const prev = mapB.get(h.isin);
         mapB.set(h.isin, {
           name: h.instrumentName,
@@ -194,10 +202,14 @@ export function computePortfolioXRayBreakdown(
       const valueInr = (holding.marketValue * stock.weightPct) / 100;
       if (valueInr <= 0) continue;
 
-      capAgg.set(stock.marketCap, (capAgg.get(stock.marketCap) ?? 0) + valueInr);
-      sectorAgg.set(stock.sector, (sectorAgg.get(stock.sector) ?? 0) + valueInr);
+      const isFalsePos = isEquityFalsePositive(stock);
+      const isEq = isEquityStock(stock.marketCap, stock.isin) || isFalsePos;
+      const capLabel = isFalsePos ? 'Other' : stock.marketCap;
 
-      if (isEquityStock(stock.marketCap, stock.isin)) {
+      capAgg.set(capLabel, (capAgg.get(capLabel) ?? 0) + valueInr);
+
+      if (isEq) {
+        sectorAgg.set(stock.sector, (sectorAgg.get(stock.sector) ?? 0) + valueInr);
         const existing = stockAgg.get(stock.isin);
         if (existing) {
           existing.exposureInr += valueInr;
@@ -207,7 +219,7 @@ export function computePortfolioXRayBreakdown(
             isin: stock.isin,
             instrumentName: stock.instrumentName,
             sector: stock.sector,
-            marketCap: stock.marketCap,
+            marketCap: isFalsePos ? 'Other' : stock.marketCap,
             exposureInr: valueInr,
             funds: new Set([doc.schemeCode]),
           });
@@ -246,6 +258,8 @@ export function computePortfolioXRayBreakdown(
     }))
     .sort((a, b) => b.valueInr - a.valueInr);
 
+  const debtXRay = computeDebtXRayBreakdown(matchedEntries, mappedValue);
+
   return {
     totalPortfolioValue,
     mappedValue,
@@ -257,5 +271,6 @@ export function computePortfolioXRayBreakdown(
     topStocks,
     marketCapSplit,
     sectorSplit,
+    debtXRay,
   };
 }
